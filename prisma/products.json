@@ -1,0 +1,204 @@
+[
+  {
+    "id": "fs-1",
+    "name": "Mì Hảo Hảo tôm chua cay gói 75g",
+    "price": 4500,
+    "originalPrice": 5000,
+    "discountPercent": 10,
+    "soldCount": 38,
+    "totalStock": 50,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-hao-hao-vi-tom-chua-cay-goi-75g-202110110919568290-jfif-1667463961664.jpg?v=1667525958653",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "fs-2",
+    "name": "Mì ly Modern lẩu Thái tôm 67g",
+    "price": 6800,
+    "originalPrice": 7500,
+    "discountPercent": 9,
+    "soldCount": 24,
+    "totalStock": 40,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-modern-lau-thai-tom-ly-65g-202207051319061550-1667873309508.jpg?v=1667873516173",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "fs-3",
+    "name": "Mì ly Hảo Hảo Handy tôm chua cay 67g",
+    "price": 9200,
+    "originalPrice": 10200,
+    "discountPercent": 10,
+    "soldCount": 45,
+    "totalStock": 60,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/thung-24-ly-mi-handy-hao-hao-tom-chua-cay-67g-201912051406224903-jfif-1667877382653.jpg?v=1667877494270",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "fs-4",
+    "name": "Mì ăn liền Đệ Nhất vị thịt bằm gói 83g",
+    "price": 6700,
+    "originalPrice": 7500,
+    "discountPercent": 11,
+    "soldCount": 19,
+    "totalStock": 30,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/thung-30-goi-mi-de-nhat-thit-bam-82g-201912050951055664-1667096237326.jpg?v=1667525933203",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "fs-5",
+    "name": "Mì tôm chua cay Kokomi đại gói 90g",
+    "price": 3500,
+    "originalPrice": 4000,
+    "discountPercent": 12,
+    "soldCount": 52,
+    "totalStock": 60,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/78e42c7f-75b9-46f6-82ef-0d7a8d270bfb-1663401316544.png?v=1667525888240",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-1",
+    "name": "Mì Hảo Hảo tôm chua cay gói 75g",
+    "price": 5000,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-hao-hao-vi-tom-chua-cay-goi-75g-202110110919568290-jfif-1667463961664.jpg?v=1667525958653",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-2",
+    "name": "Mì ly Modern lẩu Thái tôm 67g",
+    "price": 7500,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-modern-lau-thai-tom-ly-65g-202207051319061550-1667873309508.jpg?v=1667873516173",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-3",
+    "name": "Mì ly Hảo Hảo Handy tôm chua cay 67g",
+    "price": 10200,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/thung-24-ly-mi-handy-hao-hao-tom-chua-cay-67g-201912051406224903-jfif-1667877382653.jpg?v=1667877494270",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-4",
+    "name": "Mì Hảo Hảo sa tế hành tím gói 75g",
+    "price": 4000,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-hao-hao-sa-te-hanh-tim-goi-75g-201912051028576996-1667096454498.jpg?v=1667525940330",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-5",
+    "name": "Mì ăn liền Đệ Nhất vị thịt bằm gói 83g",
+    "price": 7500,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/thung-30-goi-mi-de-nhat-thit-bam-82g-201912050951055664-1667096237326.jpg?v=1667525933203",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-6",
+    "name": "Mì ly Hảo Hảo Handy thịt bằm bí đỏ 68g",
+    "price": 206000,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-hao-hao-handy-thit-bam-bi-do-ly-68g-201912051409046144-1667096045593.jpg?v=1667525927387",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-7",
+    "name": "Mì tôm chua cay Kokomi đại gói 90g",
+    "price": 4000,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/78e42c7f-75b9-46f6-82ef-0d7a8d270bfb-1663401316544.png?v=1667525888240",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-8",
+    "name": "Mì 3 Miền tôm chua cay gói 65g",
+    "price": 2600,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/thung-30-goi-mi-3-mien-tom-chua-cay-65g-201912091512050583-1667036737143.jpg?v=1667525834207",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "n-9",
+    "name": "Mì 3 Miền chay lá đa gói 65g",
+    "price": 2600,
+    "image": "https://bizweb.dktcdn.net/thumb/medium/100/468/279/products/mi-3-mien-chay-la-da-thung-3-org-1667035790210.jpg?v=1667525800083",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "cat-1",
+    "name": "Giấm Gạo Lên Men Lisa Chai 400ml",
+    "price": 16000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzrcc0vppvm578-1727936481482.jpg?v=1727936488937",
+    "category": "Dầu ăn, nước chấm, gia vị"
+  },
+  {
+    "id": "cat-2",
+    "name": "Mì Ký Tân Bình Túi 1Kg Có Gói Gia Vị",
+    "price": 35000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-m05fho037jwvd6-1727936358419.jpg?v=1727936366730",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "cat-3",
+    "name": "Rong Biển Khô Bj Jiang Nấu Canh, Chấy Tỏi, Rong Mứt Gói 60g",
+    "price": 15000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-m0a0xtg1cqrz35-1727935310299.jpg?v=1727935316933",
+    "category": "Gạo, bột, đồ khô"
+  },
+  {
+    "id": "cat-4",
+    "name": "Mì Ly Khoai Tây Cung Đình Lẩu Tôm Chua Cay Ly 71g",
+    "price": 8500,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7ras8-m0omctaybte7a5-1727935203151.jpg?v=1727935210173",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "cat-5",
+    "name": "Bánh Xốp Socola Superstar Hộp 192g",
+    "price": 26000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7ras8-m0l9rsty0rn1b9-1727935186073.jpg?v=1727935190377",
+    "category": "Bánh kẹo các loại"
+  },
+  {
+    "id": "cat-6",
+    "name": "Mì Xào Giòn Châu Cường 490g Loại Chưa Chiên",
+    "price": 42000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7ras8-m0fmoq6td2b1eb-1727934972546.jpg?v=1727935020283",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "cat-7",
+    "name": "Thức Uống Lúa Mạch Milo ActiveGo Nestle Hủ 400g - Bách Hóa Tổng Hợp Như Ngọc",
+    "price": 76000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzbkynehyahte6-1724564167899.jpg?v=1726909449597",
+    "category": "Sữa uống các loại"
+  },
+  {
+    "id": "cat-8",
+    "name": "[Tặng Muỗng Đũa Inox] Nước Khoáng Thiên Nhiên Lavie Chai 500ml",
+    "price": 46000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-ltrx1dpbux3hab-1724565244155.jpg?v=1726909349373",
+    "category": "Đồ uống các loại"
+  },
+  {
+    "id": "cat-9",
+    "name": "Sữa Tắm Dưỡng Thể Dove Dưỡng Ẩm Chuyển Sâu Chai Vòi 500g - Bách Hóa Tổng Hợp Như Ngọc",
+    "price": 141000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lz240emz8gwx83-1724566367182.jpg?v=1726906025793",
+    "category": "Chăm sóc cá nhân"
+  },
+  {
+    "id": "cat-10",
+    "name": "Combo 6 Ly - Mì Hảo Hảo Ly 67g - Bách Hóa Tổng Hợp Như Ngọc",
+    "price": 77000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-ly3yh4lldtw003-1724566427444.jpg?v=1726905885600",
+    "category": "Mì, cháo, phở, bún ăn liền"
+  },
+  {
+    "id": "cat-11",
+    "name": "THÙNG 16 HỘP Bánh Quy AFC 172g Các Vị - Bách Hóa Tổng Hợp Như Ngọc",
+    "price": 455000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxw6h0n0jp3vcd-1724566457713.jpg?v=1726905805760",
+    "category": "Bánh kẹo các loại"
+  },
+  {
+    "id": "cat-12",
+    "name": "Bánh Oreo Socola Pie Hộp 112g - Bách Hóa Tổng Hợp Như Ngọc",
+    "price": 24000,
+    "image": "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxz95r09vheh35-1724566469384.jpg?v=1726905782583",
+    "category": "Bánh kẹo các loại"
+  }
+]

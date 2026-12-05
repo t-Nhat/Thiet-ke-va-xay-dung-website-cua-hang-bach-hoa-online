@@ -1,15 +1,11 @@
-FROM node:24-alpine
-
+FROM node:24-bookworm-slim
 WORKDIR /app
-
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
-RUN npm install
-
-# Source files are mounted as a volume at runtime for hot reload
-
-EXPOSE 3000
-
+COPY prisma ./prisma
+RUN npm ci --no-audit --no-fund
+COPY src/lib/db/password.mjs ./src/lib/db/password.mjs
 ENV NODE_ENV=development
 ENV NEXT_TELEMETRY_DISABLED=1
-
-CMD ["npm", "run", "dev"]
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]

@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+enum OrderStatus {
+  PENDING
+  SHIPPING
+  COMPLETED
+  CANCELLED
+}
+
+enum DiscountType {
+  FIXED
+  PERCENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  phone        String
+  address      String?
+  birthDate    DateTime? @db.Date
+  role         Role      @default(CUSTOMER)
+  sessions     Session[]
+  orders       Order[]
+  reviews      Review[]
+
+  @@map("users")
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String      @id @default(cuid())
+  slug            String      @unique
+  name            String
+  price           Int
+  originalPrice   Int?
+  discountPercent Int?
+  soldCount       Int         @default(0)
+  totalStock      Int         @default(0)
+  image           String
+  unit            String?
+  categoryId      String
+  category        Category    @relation(fields: [categoryId], references: [id])
+  items           OrderItem[]
+  reviews         Review[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  code          String        @unique @default(cuid())
+  userId        String?
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  recipient     String
+  phone         String
+  address       String
+  total         Int
+  discount      Int           @default(0)
+  voucherId     String?
+  voucher       Voucher?      @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(UNPAID)
+  status        OrderStatus   @default(PENDING)
+  createdAt     DateTime      @default(now())
+  items         OrderItem[]
+
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String
+  unitPrice   Int
+  quantity    Int
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@map("reviews")
+}
+
+model Voucher {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  type      DiscountType
+  value     Int
+  minOrder  Int          @default(0)
+  startsAt  DateTime     @default(now())
+  expiresAt DateTime
+  active    Boolean      @default(true)
+  orders    Order[]
+
+  @@map("vouchers")
+}

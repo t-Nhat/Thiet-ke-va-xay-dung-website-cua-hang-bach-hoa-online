@@ -56,7 +56,7 @@ export default function RegisterPage() {
       return;
     }
     if (!agreed) {
-      setErrorMessage("Vui lòng đồng ý với Điều khoản dịch vụ & Chính sách của Bách Hóa Như Ngọc.");
+      setErrorMessage("Vui lòng đồng ý với Điều khoản dịch vụ & Chính sách của Cửa Hàng Bách Hóa Online.");
       return;
     }
 
@@ -248,7 +248,7 @@ export default function RegisterPage() {
                 <label htmlFor="agree" className="text-[11px] text-gray-600 cursor-pointer">
                   Tôi đồng ý với{" "}
                   <span className="text-[#1b7dae] font-semibold underline">Điều khoản dịch vụ</span> &{" "}
-                  <span className="text-[#1b7dae] font-semibold underline">Chính sách bảo mật</span> của Bách Hóa Như Ngọc
+                  <span className="text-[#1b7dae] font-semibold underline">Chính sách bảo mật</span> của Cửa Hàng Bách Hóa Online
                 </label>
               </div>
 
@@ -262,7 +262,7 @@ export default function RegisterPage() {
             </form>
 
             <div className="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-600">
-              Đã có tài khoản Bách Hóa Như Ngọc?{" "}
+              Đã có tài khoản Cửa Hàng Bách Hóa Online?{" "}
               <Link href="/account/login" className="font-bold text-[#1b7dae] hover:underline">
                 Đăng nhập tại đây
               </Link>

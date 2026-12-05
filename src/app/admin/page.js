@@ -34,7 +34,7 @@ const PRESET_GROCERY_IMAGES = [
   },
   {
     label: "Dầu Ăn Simply 1L",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzrcc0vppvm578-1727936481482.jpg?v=1727936488937",
+    url: "/images/products/dau-an-simply-1l.jpg",
   },
   {
     label: "Gạo Thơm ST25 A An 5Kg",
@@ -42,11 +42,11 @@ const PRESET_GROCERY_IMAGES = [
   },
   {
     label: "Sữa Lúa Mạch Milo 400g",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzbkynehyahte6-1724564167899.jpg?v=1726909449597",
+    url: "/images/products/milo-activego-400g.jpg",
   },
   {
     label: "Nước Mắm Nam Ngư 900ml",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-m05fho037jwvd6-1727936358419.jpg?v=1727936366730",
+    url: "/images/products/nuoc-mam-nam-ngu-900ml.jpg",
   },
   {
     label: "Mì Ly Modern Lẩu Thái 67g",
@@ -239,7 +239,7 @@ export default function AdminPage() {
             </div>
             <div>
               <span className="block font-black text-base text-gray-900 leading-tight">
-                QUẢN TRỊ BÁCH HÓA NHƯ NGỌC
+                QUẢN TRỊ CỬA HÀNG BÁCH HÓA ONLINE
               </span>
               <span className="text-[11px] text-gray-500 font-medium">
                 Quản lý Sản phẩm, Đơn hàng, Voucher, Thống kê Excel & CRM
@@ -452,7 +452,7 @@ export default function AdminPage() {
                                 {p.name}
                               </div>
                               <div className="text-[11px] text-gray-400">
-                                {p.brand ? `Thương hiệu: ${p.brand}` : "Bách Hóa Như Ngọc"}
+                                {p.brand ? `Thương hiệu: ${p.brand}` : "Cửa Hàng Bách Hóa Online"}
                               </div>
                             </div>
                           </div>
@@ -717,7 +717,7 @@ export default function AdminPage() {
             </div>
             <h3 className="font-black text-base text-gray-900">Xác Nhận Xóa Sản Phẩm Này?</h3>
             <p className="text-xs text-gray-500">
-              Sản phẩm sẽ bị xóa khỏi danh mục bán lẻ của Bách Hóa Như Ngọc.
+              Sản phẩm sẽ bị xóa khỏi danh mục bán lẻ của Cửa Hàng Bách Hóa Online.
             </p>
             <div className="flex gap-2 justify-center pt-2">
               <button

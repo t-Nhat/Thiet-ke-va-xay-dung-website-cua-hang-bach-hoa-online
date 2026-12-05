@@ -71,17 +71,17 @@ export function Footer() {
               </div>
               <div>
                 <span className="block text-base sm:text-lg font-black tracking-tight text-white">
-                  BÁCH HÓA <span className="text-blue-300">NHƯ NGỌC</span>
+                  CỬA HÀNG <span className="text-blue-300">BÁCH HÓA ONLINE</span>
                 </span>
                 <span className="text-[10px] text-blue-200 font-semibold tracking-wider uppercase block">
-                  Cửa Hàng Tạp Hóa Online Tiện Lợi
+                  Siêu Thị Tạp Hóa Tiêu Dùng Tiện Lợi
                 </span>
               </div>
             </div>
 
             <div className="text-blue-100/80 text-xs leading-relaxed space-y-2">
               <p className="font-semibold text-white">
-                Hệ Thống Phân Phối Hàng Tiêu Dùng Bách Hóa Như Ngọc
+                Hệ Thống Phân Phối Hàng Tiêu Dùng Cửa Hàng Bách Hóa Online
               </p>
               <p className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
@@ -93,7 +93,7 @@ export function Footer() {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-blue-300 shrink-0" />
-                <span>Email: contact@bachhoanhungoc.com</span>
+                <span>Email: contact@bachhoaonline.vn</span>
               </p>
             </div>
           </div>
@@ -203,7 +203,7 @@ export function Footer() {
 
         {/* Bottom copyright */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-blue-200/60 gap-4">
-          <p>© 2026 Bách Hóa Như Ngọc. Bản quyền thuộc về Cửa Hàng Bách Hóa Online.</p>
+          <p>© 2026 Cửa Hàng Bách Hóa Online. Bản quyền được bảo lưu.</p>
           <button
             onClick={scrollToTop}
             className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer text-xs"

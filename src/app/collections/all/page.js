@@ -292,7 +292,7 @@ export default function CollectionsPage() {
               Danh Mục Sản Phẩm Tạp Hóa
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Thực phẩm thiết yếu, mì ăn liền, đồ uống, bánh kẹo và gia vị chất lượng cao từ Bách Hóa Như Ngọc.
+              Thực phẩm thiết yếu, mì ăn liền, đồ uống, bánh kẹo và gia vị chất lượng cao từ Cửa Hàng Bách Hóa Online.
             </p>
           </div>
 

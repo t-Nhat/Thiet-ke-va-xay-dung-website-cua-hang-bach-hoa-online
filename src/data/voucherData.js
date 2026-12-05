@@ -1,4 +1,4 @@
-// Default voucher data for Bách Hóa Như Ngọc
+// Default voucher data for Cửa Hàng Bách Hóa Online
 export const DEFAULT_VOUCHERS = [
   {
     id: "vc-01",

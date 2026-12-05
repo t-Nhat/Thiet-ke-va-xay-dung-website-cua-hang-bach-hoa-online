@@ -36,7 +36,7 @@ export default function ChinhSachDoiTraPage() {
                 CHÍNH SÁCH ĐỔI TRẢ SẢN PHẨM TRONG 7 NGÀY
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Cam kết quyền lợi tối đa và sự an tâm tuyệt đối cho khách hàng của Bách Hóa Như Ngọc
+                Cam kết quyền lợi tối đa và sự an tâm tuyệt đối cho khách hàng của Cửa Hàng Bách Hóa Online
               </p>
             </div>
 

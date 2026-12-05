@@ -2,9 +2,32 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { CATEGORY_CARDS } from "@/data/mockData";
+
+const CATEGORY_QUERY_MAP = {
+  "Gia vị tổng hợp": "Dầu ăn, nước chấm, gia vị",
+  "Sữa các loại": "Sữa uống các loại",
+  "Bánh kẹo các loại": "Bánh kẹo các loại",
+  "Đồ uống các loại": "Đồ uống các loại",
+};
+
+const FALLBACK_CATEGORY_BLOCKS = CATEGORY_CARDS.map((card, idx) => ({
+  id: `cat-block-${idx + 1}`,
+  title: card.title,
+  bgImage: card.bgImage,
+  href: `/collections/all?category=${encodeURIComponent(
+    CATEGORY_QUERY_MAP[card.title] || card.title
+  )}`,
+  subcategories: (card.subcategories || []).map((sub) => ({
+    name: sub.name,
+    href: `/search?query=${encodeURIComponent(sub.name)}`,
+  })),
+}));
 
 export function CategoryBlocks({ blocks }) {
-  const [items, setItems] = useState(blocks && blocks.length > 0 ? blocks : []);
+  const [items, setItems] = useState(
+    blocks && blocks.length > 0 ? blocks : FALLBACK_CATEGORY_BLOCKS
+  );
 
   useEffect(() => {
     if (blocks && blocks.length > 0) {

@@ -16,7 +16,7 @@ const NEWS_ARTICLES = [
         date: "14/10/2022",
         author: "Sapo",
         image: "https://bizweb.dktcdn.net/100/468/279/articles/black-woman-holding-christmas-gift-createherstock.jpg?v=1665736925783",
-        excerpt: "Ngày Phụ nữ Việt Nam 20/10 đang đến rất gần, hãy cùng Bách Hóa Như Ngọc khám phá top 5 món quà tặng thiết thực và tinh tế nhất khiến phái đẹp mỉm cười hạnh phúc...",
+        excerpt: "Ngày Phụ nữ Việt Nam 20/10 đang đến rất gần, hãy cùng Cửa Hàng Bách Hóa Online khám phá top 5 món quà tặng thiết thực và tinh tế nhất khiến phái đẹp mỉm cười hạnh phúc...",
         href: "/5-mon-qua-tang-20-10-y-nghia-100-phu-nu-deu-muon-nhan",
     },
     {
@@ -52,7 +52,7 @@ const NEWS_ARTICLES = [
         date: "14/10/2022",
         author: "Sapo",
         image: "https://bizweb.dktcdn.net/100/468/279/articles/introduction.jpg?v=1665736924123",
-        excerpt: "Mùa đông năm nay, hãy mang hơi ấm đến cho gia đình và bạn bè bằng những món quà Noel ngập tràn yêu thương và ý nghĩa được chuẩn bị công phu từ Bách Hóa Như Ngọc...",
+        excerpt: "Mùa đông năm nay, hãy mang hơi ấm đến cho gia đình và bạn bè bằng những món quà Noel ngập tràn yêu thương và ý nghĩa được chuẩn bị công phu từ Cửa Hàng Bách Hóa Online...",
         href: "/3-mon-qua-giang-sinh-y-nghia-nhat-danh-tang-trong-mua-noel-14-12-2017",
     },
 ];

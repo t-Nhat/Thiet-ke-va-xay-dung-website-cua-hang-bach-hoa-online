@@ -92,7 +92,7 @@ export default function LoginPage() {
                 <LogIn className="w-7 h-7" />
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
-                Đăng Nhập Bách Hóa Như Ngọc
+                Đăng Nhập Cửa Hàng Bách Hóa Online
               </h1>
               <p className="text-xs text-gray-500 mt-1">
                 Theo dõi đơn hàng tạp hóa và tích điểm đổi quà thành viên
@@ -194,7 +194,7 @@ export default function LoginPage() {
             </form>
 
             <div className="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-600">
-              Chưa có tài khoản Bách Hóa Như Ngọc?{" "}
+              Chưa có tài khoản Cửa Hàng Bách Hóa Online?{" "}
               <Link href="/account/register" className="font-bold text-[#1b7dae] hover:underline">
                 Đăng ký ngay tại đây
               </Link>

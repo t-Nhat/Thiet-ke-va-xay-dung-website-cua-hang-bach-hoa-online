@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
-import { DEFAULT_GROCERY_PRODUCTS } from "@/data/groceryData";
+import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
 
 function slugify(text) {
   return text
@@ -45,10 +45,12 @@ export async function GET(request) {
     }
 
     return NextResponse.json({
-      data: products.map((p) => ({
-        id: p._id.toString(),
-        ...p.toObject(),
-      })),
+      data: sanitizeProductsList(
+        products.map((p) => ({
+          id: p._id.toString(),
+          ...p.toObject(),
+        }))
+      ),
       source: "mongodb",
     });
   } catch (error) {

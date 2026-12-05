@@ -17,7 +17,7 @@ export function HomeReviewsSection({ reviews = [] }) {
             Đánh Giá Nổi Bật Từ Khách Hàng
           </h2>
           <p className="text-xs text-gray-500">
-            Cảm nhận thực tế từ người tiêu dùng mua sắm tại Bách Hóa Như Ngọc
+            Cảm nhận thực tế từ người tiêu dùng mua sắm tại Cửa Hàng Bách Hóa Online
           </p>
         </div>
         <Link

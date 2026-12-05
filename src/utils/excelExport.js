@@ -1,4 +1,4 @@
-// Genuine multi-sheet Excel (.xlsx) & CSV report exporter for Bách Hóa Như Ngọc (FR10)
+// Genuine multi-sheet Excel (.xlsx) & CSV report exporter for Cửa Hàng Bách Hóa Online (FR10)
 
 const PAYMENT_METHOD_LABELS = {
   cod: "Tiền mặt (COD)",
@@ -249,7 +249,7 @@ export function createXlsxBytes({ orders, dateFrom, dateTo }) {
 
   // Sheet 1: Summary
   const sheet1Rows = [
-    [{ v: "BÁO CÁO THỐNG KÊ DOANH THU - BÁCH HÓA NHƯ NGỌC", s: 3 }],
+    [{ v: "BÁO CÁO THỐNG KÊ DOANH THU - CỬA HÀNG BÁCH HÓA ONLINE", s: 3 }],
     [{ v: `Khoảng thời gian: ${rangeLabel}`, s: 0 }, { v: `Ngày xuất: ${new Date().toLocaleString("vi-VN")}`, s: 0 }],
     [],
     [{ v: "CHỈ TIÊU TỔNG HỢP", s: 1 }, { v: "GIÁ TRỊ", s: 1 }, { v: "GHI CHÚ", s: 1 }],
@@ -437,7 +437,7 @@ export function downloadExcelReport({ orders, dateFrom, dateTo }) {
   const stamp = new Date().toISOString().slice(0, 10);
   const suffix = dateFrom || dateTo ? `_${dateFrom || "tu"}_${dateTo || "den"}` : "";
   link.href = url;
-  link.download = `Bao_Cao_Doanh_Thu_Nhu_Ngoc_${stamp}${suffix}.xlsx`;
+  link.download = `Bao_Cao_Doanh_Thu_Bach_Hoa_Online_${stamp}${suffix}.xlsx`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -504,7 +504,7 @@ export function downloadCsvReport({ orders, dateFrom, dateTo }) {
   const stamp = new Date().toISOString().slice(0, 10);
   const suffix = dateFrom || dateTo ? `_${dateFrom || "tu"}_${dateTo || "den"}` : "";
   link.href = url;
-  link.download = `Bao_Cao_Don_Hang_Nhu_Ngoc_${stamp}${suffix}.csv`;
+  link.download = `Bao_Cao_Don_Hang_Bach_Hoa_Online_${stamp}${suffix}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

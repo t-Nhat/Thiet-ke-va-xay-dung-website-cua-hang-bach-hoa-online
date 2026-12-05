@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Heart, Check, Sparkles, Zap, Package } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { resolveCleanProductImage } from "@/data/groceryData";
 
 export function ProductCard({ product }) {
   const router = useRouter();
@@ -71,10 +72,10 @@ export function ProductCard({ product }) {
       {/* Product Image */}
       <Link
         href={`/products/${product.slug || product.id}`}
-        className="relative block w-full aspect-square overflow-hidden bg-gray-50 p-4"
+        className="relative block w-full aspect-square overflow-hidden bg-white p-4"
       >
         <img
-          src={product.image}
+          src={resolveCleanProductImage(product.image, product.name, product.slug)}
           alt={product.name}
           className="w-full h-full object-contain group-hover:scale-108 transition-transform duration-500"
           loading="lazy"

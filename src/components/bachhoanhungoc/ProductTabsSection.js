@@ -94,7 +94,7 @@ export function ProductTabsSection({ tabs, banner }) {
           <Link href={bannerInfo.href} className="block h-full group relative overflow-hidden">
             <img
               src={bannerInfo.image}
-              alt="Banner Tất cả sản phẩm Bách Hóa Như Ngọc"
+              alt="Banner Tất cả sản phẩm Cửa Hàng Bách Hóa Online"
               className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
             />
           </Link>

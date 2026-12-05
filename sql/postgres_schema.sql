@@ -1,4 +1,4 @@
--- PostgreSQL Schema cho Website Bách Hóa Như Ngọc (Nhiệm vụ 2: Vouchers & Reviews)
+-- PostgreSQL Schema cho Website Cửa Hàng Bách Hóa Online (Nhiệm vụ 2: Vouchers & Reviews)
 -- Chạy file này trên PostgreSQL nếu muốn khởi tạo thủ công, hoặc cấu hình DATABASE_URL để API tự động khởi tạo.
 
 CREATE TABLE IF NOT EXISTS vouchers (

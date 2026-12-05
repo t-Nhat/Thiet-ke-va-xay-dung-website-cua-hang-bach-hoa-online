@@ -1,20 +1,19 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 const FALLBACK_BANNERS = [
   {
     id: "banner-1",
     title: "Ưu đãi thực phẩm thiết yếu - Săn sale đón lễ",
-    image:
-      "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_1.jpg?1724383668661",
+    image: "/images/feature-banner-1.jpg",
     href: "/collections/all?flashSale=true",
   },
   {
     id: "banner-2",
     title: "Giao siêu tốc 2H - Hàng chính hãng date mới",
-    image:
-      "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_2.jpg?1724383668661",
+    image: "/images/feature-banner-2.jpg",
     href: "/collections/all",
   },
 ];
@@ -46,6 +45,23 @@ export function FeaturePromoBanners({ banners }) {
   return (
     <section className="mt-8">
       <div className="max-w-[1200px] mx-auto px-4">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-gray-900">
+              Banner Khuyến Mãi Nổi Bật
+            </h2>
+            <p className="text-xs text-gray-500">
+              Săn deal hot mỗi ngày — giảm đến 50% các mặt hàng thiết yếu
+            </p>
+          </div>
+          <Link
+            href="/collections/all?flashSale=true"
+            className="text-xs font-bold text-[#1b7dae] hover:text-[#15638c] flex items-center gap-1"
+          >
+            Xem ưu đãi <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {items.map((b, idx) => (
             <Link
@@ -55,7 +71,7 @@ export function FeaturePromoBanners({ banners }) {
             >
               <img
                 src={b.image}
-                alt={b.title || `Bách Hóa Như Ngọc Khuyến Mãi ${idx + 1}`}
+                alt={b.title || `Cửa Hàng Bách Hóa Online Khuyến Mãi ${idx + 1}`}
                 className="w-full h-auto object-cover group-hover:scale-102 transition-transform duration-300"
               />
             </Link>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
-import { DEFAULT_GROCERY_PRODUCTS } from "@/data/groceryData";
+import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
 import { BRANDS, CATEGORY_CARDS, SLIDER_IMAGES, NOODLE_PRODUCTS } from "@/data/mockData";
 import { listVouchersRepo, listReviewsRepo } from "@/lib/dataStore";
 
@@ -13,7 +13,7 @@ async function loadProducts() {
       await connectToDatabase();
       const docs = await Product.find().sort({ createdAt: -1 });
       if (docs.length > 0) {
-        return docs.map((p) => ({ id: p._id.toString(), ...p.toObject() }));
+        return sanitizeProductsList(docs.map((p) => ({ id: p._id.toString(), ...p.toObject() })));
       }
     } catch (e) {
       console.warn("Homepage loadProducts fallback:", e.message);
@@ -58,7 +58,7 @@ export async function GET() {
     const heroSlides = [
       {
         id: 1,
-        title: "Bách Hóa Như Ngọc - Siêu Thị Tạp Hóa Online Tiện Lợi",
+        title: "Cửa Hàng Bách Hóa Online - Siêu Thị Tạp Hóa Tiện Lợi",
         subtitle:
           "Thực phẩm khô, mì ăn liền, dầu ăn, gạo sạch, sữa và gia vị thiết yếu. Date mới 100%, giao nhanh tận cửa trong 2 giờ.",
         image: SLIDER_IMAGES[0]?.image,
@@ -83,15 +83,13 @@ export async function GET() {
       {
         id: "banner-1",
         title: "Ưu đãi thực phẩm thiết yếu - Săn sale đón lễ",
-        image:
-          "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_1.jpg?1724383668661",
+        image: "/images/feature-banner-1.jpg",
         href: "/collections/all?flashSale=true",
       },
       {
         id: "banner-2",
         title: "Giao siêu tốc 2H - Hàng chính hãng date mới",
-        image:
-          "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_2.jpg?1724383668661",
+        image: "/images/feature-banner-2.jpg",
         href: "/collections/all",
       },
     ];
@@ -149,7 +147,7 @@ export async function GET() {
     }));
     const noodleProducts = [...dbNoodles, ...noodleExtras].slice(0, 9);
 
-    // 7. Product Tabs Section (real grocery categories from Bách Hóa Như Ngọc)
+    // 7. Product Tabs Section (real grocery categories from Cửa Hàng Bách Hóa Online)
     const productTabs = [
       {
         id: "all",

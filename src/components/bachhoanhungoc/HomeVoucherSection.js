@@ -72,7 +72,7 @@ export function HomeVoucherSection({ vouchers }) {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1b7dae] text-[11px] font-black mb-1 border border-blue-100">
-              <Ticket className="w-3.5 h-3.5" /> KHO MÃ GIẢM GIÁ NHƯ NGỌC
+              <Ticket className="w-3.5 h-3.5" /> KHO MÃ GIẢM GIÁ BÁCH HÓA ONLINE
             </div>
             <h2 className="text-lg sm:text-xl font-black text-gray-900">
               Săn Voucher Ưu Đãi Mua Sắm Tiết Kiệm

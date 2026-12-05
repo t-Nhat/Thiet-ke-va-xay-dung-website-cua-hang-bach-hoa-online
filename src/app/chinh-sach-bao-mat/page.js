@@ -36,7 +36,7 @@ export default function ChinhSachBaoMatPage() {
                 CHÍNH SÁCH BẢO MẬT THÔNG TIN
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Áp dụng cho khách hàng giao dịch tại hệ thống website bachhoanhungoc.com
+                Áp dụng cho khách hàng giao dịch tại hệ thống website Cửa Hàng Bách Hóa Online
               </p>
             </div>
 
@@ -47,7 +47,7 @@ export default function ChinhSachBaoMatPage() {
             <div className="bg-blue-50/60 p-5 rounded-xl border border-blue-100 text-gray-800 space-y-2">
               <div className="flex items-center gap-2 font-bold text-[#1b7dae]">
                 <Lock className="w-5 h-5"/>
-                <span>Cam kết bảo mật của Như Ngọc:</span>
+                <span>Cam kết bảo mật của Cửa Hàng Bách Hóa Online:</span>
               </div>
               <p className="text-xs sm:text-sm">
                 Chính sách của chúng tôi là giữ kín thông tin cá nhân nhận được từ trang web hoàn toàn bảo mật và chỉ dùng cho mục đích nội bộ. Chúng tôi cam kết không bán, chia sẻ hoặc để lộ thông tin cá nhân của bạn cho bất kỳ bên thứ ba nào vì mục đích thương mại.
@@ -79,7 +79,7 @@ export default function ChinhSachBaoMatPage() {
                 Dữ liệu cá nhân của khách hàng sẽ được lưu trữ an toàn trên hệ thống máy chủ của công ty cho đến khi có yêu cầu hủy bỏ từ khách hàng hoặc tự khách hàng đăng nhập yêu cầu thay đổi.
               </p>
               <p>
-                Khách hàng có quyền kiểm tra, cập nhật, điều chỉnh hoặc yêu cầu hủy bỏ thông tin cá nhân của mình bằng cách liên hệ ban quản trị qua hotline: <strong>02733867999</strong> hoặc email: <strong>bhnhungoctg@gmail.com</strong>.
+                Khách hàng có quyền kiểm tra, cập nhật, điều chỉnh hoặc yêu cầu hủy bỏ thông tin cá nhân của mình bằng cách liên hệ ban quản trị qua hotline: <strong>02733867999</strong> hoặc email: <strong>contact@bachhoaonline.vn</strong>.
               </p>
             </div>
           </div>

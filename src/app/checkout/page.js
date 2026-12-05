@@ -63,8 +63,8 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Interactive Sandbox Gateway Modal state (FR07: VNPay / MoMo Sandbox)
-  const [sandboxModal, setSandboxModal] = useState(null); // "vnpay" | "momo" | null
+  // Step-2 Payment QR & Gateway Modal state ("cod" | "vietqr" | "vnpay" | "momo" | null)
+  const [paymentModal, setPaymentModal] = useState(null);
   const [sandboxCardNumber, setSandboxCardNumber] = useState("9704198526191432198");
   const [sandboxCardHolder, setSandboxCardHolder] = useState("NGUYEN VAN A");
   const [sandboxOtp, setSandboxOtp] = useState("123456");
@@ -173,7 +173,7 @@ function CheckoutContent() {
   const bankAccount = {
     bankName: "MB Bank (Ngân Hàng Quân Đội)",
     accountNumber: "0908123456",
-    accountHolder: "BACH HOA NHU NGOC",
+    accountHolder: "CUA HANG BACH HOA ONLINE",
     memoPrefix: "TAPHOA",
   };
 
@@ -185,19 +185,19 @@ function CheckoutContent() {
 
   const vietQrUrl = `https://api.vietqr.io/image/970422-0908123456-compact2.png?amount=${finalTotal}&addInfo=${encodeURIComponent(
     transferMemo
-  )}&accountName=BACH%20HOA%20NHU%20NGOC`;
+  )}&accountName=CUA%20HANG%20BACH%20HOA%20ONLINE`;
 
-  const codQrPayload = `COD-SHIPPER|BACHHOANHUNGOC|AMOUNT=${finalTotal}|PHONE=${recipientPhone}|MEMO=${codMemo}`;
+  const codQrPayload = `COD-SHIPPER|CUAHANGBACHHOAONLINE|AMOUNT=${finalTotal}|PHONE=${recipientPhone}|MEMO=${codMemo}`;
   const codQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&color=059669&data=${encodeURIComponent(
     codQrPayload
   )}`;
 
-  const vnpayQrPayload = `VNPAYQR|MERCHANT:BACHHOANHUNGOC|TERMINAL:NHUNGOC01|AMOUNT:${finalTotal}|CCY:VND|INFO:${vnpayMemo}`;
+  const vnpayQrPayload = `VNPAYQR|MERCHANT:CUAHANGBACHHOAONLINE|TERMINAL:BACHHOA01|AMOUNT:${finalTotal}|CCY:VND|INFO:${vnpayMemo}`;
   const vnpayQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&color=005BAA&data=${encodeURIComponent(
     vnpayQrPayload
   )}`;
 
-  const momoQrPayload = `2|99|0908123456|BACH HOA NHU NGOC||0|0|${finalTotal}|${momoMemo}|transfer_myqr`;
+  const momoQrPayload = `2|99|0908123456|CUA HANG BACH HOA ONLINE||0|0|${finalTotal}|${momoMemo}|transfer_myqr`;
   const momoQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&color=A50064&data=${encodeURIComponent(
     momoQrPayload
   )}`;
@@ -277,39 +277,16 @@ function CheckoutContent() {
       return;
     }
 
-    // Open interactive Sandbox Gateway for VNPay / MoMo
-    if (paymentMethod === "vnpay" || paymentMethod === "momo") {
-      setGatewayError("");
-      setSandboxModal(paymentMethod);
-      return;
-    }
-
-    // Direct submission for COD or VietQR
-    const nowIso = new Date().toISOString();
-    if (paymentMethod === "vietqr") {
-      await finalizeOrder({
-        paymentStatus: "paid",
-        paymentTransactionId: `VIETQR-${Date.now().toString().slice(-8)}`,
-        paymentPaidAt: nowIso,
-        paymentResponseMessage: `Đã xác nhận chuyển khoản VietQR (${transferMemo})`,
-        paidAmount: finalTotal,
-      });
-    } else {
-      await finalizeOrder({
-        paymentStatus: "pending",
-        paymentTransactionId: "",
-        paymentPaidAt: null,
-        paymentResponseMessage: "Chờ thanh toán tiền mặt khi nhận hàng (COD)",
-        paidAmount: 0,
-      });
-    }
+    // Bước 2: Sau khi chọn phương thức & bấm Xác nhận đặt hàng -> Mở modal mã QR tương ứng
+    setGatewayError("");
+    setPaymentModal(paymentMethod);
   };
 
-  const handleConfirmSandboxPayment = async (e) => {
+  const handleConfirmPaymentModal = async (e) => {
     e.preventDefault();
     setGatewayError("");
 
-    if (sandboxModal === "vnpay") {
+    if (paymentModal === "vnpay") {
       if (!sandboxCardNumber.trim() || !sandboxOtp.trim()) {
         setGatewayError("Vui lòng nhập đầy đủ số thẻ test và mã OTP VNPay Sandbox.");
         return;
@@ -318,7 +295,7 @@ function CheckoutContent() {
         setGatewayError("Mã OTP Sandbox không hợp lệ (OTP thử nghiệm là 123456).");
         return;
       }
-    } else if (sandboxModal === "momo") {
+    } else if (paymentModal === "momo") {
       if (!momoPhone.trim() || momoOtp.trim() !== "000000") {
         setGatewayError("Mã OTP MoMo Sandbox không hợp lệ (OTP thử nghiệm là 000000).");
         return;
@@ -326,25 +303,46 @@ function CheckoutContent() {
     }
 
     setGatewayProcessing(true);
-    await new Promise((r) => setTimeout(r, 1400));
+    await new Promise((r) => setTimeout(r, paymentModal === "cod" ? 500 : 1200));
 
-    const prefix = sandboxModal === "vnpay" ? "VNPAY" : "MOMO";
-    const txId = `${prefix}-${Date.now().toString().slice(-8)}`;
-    const msg =
-      sandboxModal === "vnpay"
-        ? `00 - Thanh toán VNPay Sandbox thành công (Thẻ NCB *${sandboxCardNumber.slice(-4)})`
-        : `0 - Thanh toán Ví MoMo Sandbox thành công (SĐT ${momoPhone})`;
-
+    const currentMethod = paymentModal;
     setGatewayProcessing(false);
-    setSandboxModal(null);
+    setPaymentModal(null);
 
-    await finalizeOrder({
-      paymentStatus: "paid",
-      paymentTransactionId: txId,
-      paymentPaidAt: new Date().toISOString(),
-      paymentResponseMessage: msg,
-      paidAmount: finalTotal,
-    });
+    const nowIso = new Date().toISOString();
+
+    if (currentMethod === "cod") {
+      await finalizeOrder({
+        paymentStatus: "pending",
+        paymentTransactionId: `COD-${Date.now().toString().slice(-6)}`,
+        paymentPaidAt: null,
+        paymentResponseMessage: `Thanh toán khi nhận hàng (Mã QR COD: ${codMemo})`,
+        paidAmount: 0,
+      });
+    } else if (currentMethod === "vietqr") {
+      await finalizeOrder({
+        paymentStatus: "paid",
+        paymentTransactionId: `VIETQR-${Date.now().toString().slice(-8)}`,
+        paymentPaidAt: nowIso,
+        paymentResponseMessage: `Đã xác nhận chuyển khoản VietQR (${transferMemo})`,
+        paidAmount: finalTotal,
+      });
+    } else {
+      const prefix = currentMethod === "vnpay" ? "VNPAY" : "MOMO";
+      const txId = `${prefix}-${Date.now().toString().slice(-8)}`;
+      const msg =
+        currentMethod === "vnpay"
+          ? `00 - Thanh toán VNPay Sandbox thành công (Thẻ NCB *${sandboxCardNumber.slice(-4)})`
+          : `0 - Thanh toán Ví MoMo Sandbox thành công (SĐT ${momoPhone})`;
+
+      await finalizeOrder({
+        paymentStatus: "paid",
+        paymentTransactionId: txId,
+        paymentPaidAt: nowIso,
+        paymentResponseMessage: msg,
+        paidAmount: finalTotal,
+      });
+    }
   };
 
   return (
@@ -375,7 +373,7 @@ function CheckoutContent() {
               Thông Tin Giao Hàng & Thanh Toán
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              Bách Hóa Như Ngọc cam kết đóng thùng carton cẩn thận và giao tận tay trong 2H
+              Cửa Hàng Bách Hóa Online cam kết đóng thùng carton cẩn thận và giao tận tay trong 2H
             </p>
           </div>
 
@@ -558,12 +556,17 @@ function CheckoutContent() {
                   </div>
                 </div>
 
-                {/* 3. Payment Method */}
+                {/* 3. Payment Method (Bước 1: Chọn phương thức, Bước 2: Bấm Xác nhận đặt hàng -> Hiện QR) */}
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs space-y-4">
-                  <h2 className="font-extrabold text-base text-gray-900 flex items-center gap-2 pb-2 border-b border-gray-100">
-                    <CreditCard className="w-5 h-5 text-[#1b7dae]" />
-                    3. Phương Thức Thanh Toán
-                  </h2>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-gray-100">
+                    <h2 className="font-extrabold text-base text-gray-900 flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-[#1b7dae]" />
+                      3. Phương Thức Thanh Toán
+                    </h2>
+                    <span className="text-[11px] font-semibold text-[#1b7dae]">
+                      Mã QR sẽ hiển thị sau khi bấm Xác nhận đặt hàng
+                    </span>
+                  </div>
 
                   <div className="space-y-3">
                     {/* COD Option */}
@@ -593,55 +596,6 @@ function CheckoutContent() {
                         <p className="text-gray-500 mt-1 leading-relaxed">
                           Nhận hàng tạp hóa tận nơi, đồng kiểm tra hàng trước khi thanh toán tiền mặt hoặc quét mã QR COD cho shipper. Trạng thái lưu: <strong>Chờ thanh toán</strong>.
                         </p>
-
-                        {paymentMethod === "cod" && (
-                          <div className="mt-4 p-4 rounded-2xl bg-white border border-emerald-200 space-y-3">
-                            <div className="flex flex-col sm:flex-row items-center gap-4">
-                              <div className="flex flex-col items-center gap-1 shrink-0">
-                                <div className="w-36 h-36 bg-white p-2 rounded-xl border-2 border-emerald-200 shadow-xs flex items-center justify-center">
-                                  <PaymentQrImage
-                                    src={codQrUrl}
-                                    alt="QR COD Shipper Bách Hóa Như Ngọc"
-                                    data={codQrPayload}
-                                    accentColor="#059669"
-                                    badgeText="COD QR"
-                                  />
-                                </div>
-                                <span className="text-[10px] font-black text-emerald-700 uppercase tracking-wider">
-                                  MÃ QR COD ĐỒNG KIỂM
-                                </span>
-                              </div>
-
-                              <div className="space-y-1.5 text-xs text-gray-700 flex-1">
-                                <div>
-                                  Hình thức: <strong className="text-emerald-700">Thu tiền mặt hoặc quét QR lúc nhận</strong>
-                                </div>
-                                <div>
-                                  Đơn vị giao: <strong>Bách Hóa Như Ngọc Express</strong>
-                                </div>
-                                <div>
-                                  Số tiền thu hộ: <strong className="text-base text-[#df4c00]">{formatPrice(finalTotal)}</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Mã phiếu COD: </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 font-mono font-bold text-emerald-800">
-                                    {codMemo}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(codMemo, "cod-memo")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "cod-memo" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </label>
 
@@ -670,78 +624,8 @@ function CheckoutContent() {
                           </span>
                         </div>
                         <p className="text-gray-500 mt-1 leading-relaxed">
-                          Mở App ngân hàng bất kỳ để quét mã VietQR có sẵn số tiền và nội dung chuyển khoản tự động chính xác 100%.
+                          Mở App ngân hàng bất kỳ để quét mã VietQR có sẵn số tiền và nội dung chuyển khoản tự động sau khi xác nhận đặt hàng.
                         </p>
-
-                        {paymentMethod === "vietqr" && (
-                          <div className="mt-4 p-4 rounded-2xl bg-white border border-blue-200 space-y-3">
-                            <div className="flex flex-col sm:flex-row items-center gap-4">
-                              <div className="flex flex-col items-center gap-1 shrink-0">
-                                <div className="w-36 h-36 bg-white p-2 rounded-xl border-2 border-blue-200 shadow-xs flex items-center justify-center">
-                                  <PaymentQrImage
-                                    src={vietQrUrl}
-                                    alt="VietQR Bách Hóa Như Ngọc"
-                                    data={`VIETQR|MB|${bankAccount.accountNumber}|${finalTotal}|${transferMemo}`}
-                                    accentColor="#1b7dae"
-                                    badgeText="VietQR"
-                                  />
-                                </div>
-                                <span className="text-[10px] font-black text-[#1b7dae] uppercase tracking-wider">
-                                  MÃ VIETQR NAPAS 24/7
-                                </span>
-                              </div>
-
-                              <div className="space-y-1.5 text-xs text-gray-700 flex-1">
-                                <div>
-                                  Ngân hàng: <strong>{bankAccount.bankName}</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Số tài khoản: </span>
-                                  <strong className="text-base text-[#1b7dae] font-mono font-black">
-                                    {bankAccount.accountNumber}
-                                  </strong>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(bankAccount.accountNumber, "vietqr-stk")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                    title="Copy STK"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "vietqr-stk" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">
-                                      Đã sao chép!
-                                    </span>
-                                  )}
-                                </div>
-                                <div>
-                                  Chủ tài khoản: <strong>{bankAccount.accountHolder}</strong>
-                                </div>
-                                <div>
-                                  Số tiền: <strong className="text-base text-[#df4c00]">{formatPrice(finalTotal)}</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Nội dung: </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 font-mono font-bold text-gray-800">
-                                    {transferMemo}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(transferMemo, "vietqr-memo")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "vietqr-memo" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">
-                                      Đã copy!
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </label>
 
@@ -772,80 +656,6 @@ function CheckoutContent() {
                         <p className="text-gray-500 mt-1 leading-relaxed">
                           Quét mã VNPAY-QR hoặc thanh toán thẻ ATM nội địa NCB / Visa qua cổng VNPay Sandbox. Tự động cập nhật trạng thái &quot;Đã thanh toán&quot;.
                         </p>
-
-                        {paymentMethod === "vnpay" && (
-                          <div className="mt-4 space-y-3">
-                            <div className="p-4 rounded-2xl bg-white border border-blue-200 flex flex-col sm:flex-row items-center gap-4">
-                              <div className="flex flex-col items-center gap-1 shrink-0">
-                                <div className="w-36 h-36 bg-white p-2 rounded-xl border-2 border-blue-700/30 shadow-xs flex items-center justify-center">
-                                  <PaymentQrImage
-                                    src={vnpayQrUrl}
-                                    alt="VNPay QR Bách Hóa Như Ngọc"
-                                    data={vnpayQrPayload}
-                                    accentColor="#005BAA"
-                                    badgeText="VNPAY QR"
-                                  />
-                                </div>
-                                <span className="text-[10px] font-black text-blue-700 uppercase tracking-wider">
-                                  MÃ VNPAY-QR SANDBOX
-                                </span>
-                              </div>
-
-                              <div className="space-y-1.5 text-xs text-gray-700 flex-1">
-                                <div>
-                                  Cổng thanh toán: <strong className="text-blue-700">VNPAY-QR / ATM Nội địa</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Mã điểm bán: </span>
-                                  <strong className="text-sm text-blue-700 font-mono font-black">
-                                    NHUNGOC01
-                                  </strong>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard("NHUNGOC01", "vnpay-merchant")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                    title="Copy mã điểm bán"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "vnpay-merchant" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
-                                  )}
-                                </div>
-                                <div>
-                                  Đơn vị thụ hưởng: <strong>BACH HOA NHU NGOC</strong>
-                                </div>
-                                <div>
-                                  Số tiền: <strong className="text-base text-[#df4c00]">{formatPrice(finalTotal)}</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Nội dung: </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 font-mono font-bold text-blue-900">
-                                    {vnpayMemo}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(vnpayMemo, "vnpay-memo")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "vnpay-memo" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] space-y-1">
-                              <div className="font-bold flex items-center gap-1">
-                                <ShieldCheck className="w-3.5 h-3.5" /> Thẻ Test VNPay Sandbox (dùng ở bước xác nhận)
-                              </div>
-                              <div>Ngân hàng: <strong>NCB</strong> • Số thẻ: <strong className="font-mono">9704198526191432198</strong></div>
-                              <div>Chủ thẻ: <strong>NGUYEN VAN A</strong> • Phát hành: <strong>07/15</strong> • OTP: <strong>123456</strong></div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </label>
 
@@ -875,79 +685,6 @@ function CheckoutContent() {
                         <p className="text-gray-500 mt-1">
                           Quét mã QR Ví MoMo hoặc xác thực OTP Sandbox để thanh toán trực tuyến và tự động xác nhận đơn hàng.
                         </p>
-
-                        {paymentMethod === "momo" && (
-                          <div className="mt-4 space-y-3">
-                            <div className="p-4 rounded-2xl bg-white border border-pink-200 flex flex-col sm:flex-row items-center gap-4">
-                              <div className="flex flex-col items-center gap-1 shrink-0">
-                                <div className="w-36 h-36 bg-white p-2 rounded-xl border-2 border-pink-500/30 shadow-xs flex items-center justify-center">
-                                  <PaymentQrImage
-                                    src={momoQrUrl}
-                                    alt="MoMo QR Bách Hóa Như Ngọc"
-                                    data={momoQrPayload}
-                                    accentColor="#A50064"
-                                    badgeText="MoMo QR"
-                                  />
-                                </div>
-                                <span className="text-[10px] font-black text-pink-700 uppercase tracking-wider">
-                                  MÃ QR VÍ MOMO
-                                </span>
-                              </div>
-
-                              <div className="space-y-1.5 text-xs text-gray-700 flex-1">
-                                <div>
-                                  Ví điện tử: <strong className="text-pink-700">MoMo E-Wallet</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Số điện thoại ví: </span>
-                                  <strong className="text-base text-pink-700 font-mono font-black">
-                                    0908123456
-                                  </strong>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard("0908123456", "momo-phone")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                    title="Copy SĐT MoMo"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "momo-phone" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">Đã sao chép!</span>
-                                  )}
-                                </div>
-                                <div>
-                                  Chủ ví: <strong>BACH HOA NHU NGOC</strong>
-                                </div>
-                                <div>
-                                  Số tiền: <strong className="text-base text-[#df4c00]">{formatPrice(finalTotal)}</strong>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span>Lời nhắn: </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-pink-50 border border-pink-200 font-mono font-bold text-pink-900">
-                                    {momoMemo}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => copyToClipboard(momoMemo, "momo-memo")}
-                                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                  {copiedField === "momo-memo" && (
-                                    <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-pink-50 border border-pink-200 text-pink-800 text-[11px] space-y-1">
-                              <div className="font-bold flex items-center gap-1">
-                                <ShieldCheck className="w-3.5 h-3.5" /> Thông tin Test MoMo Sandbox
-                              </div>
-                              <div>Số điện thoại ví: <strong className="font-mono">0908123456</strong> • Mã OTP: <strong>000000</strong></div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </label>
                   </div>
@@ -1093,11 +830,7 @@ function CheckoutContent() {
                     ) : (
                       <>
                         <CheckCircle2 className="w-5 h-5" />
-                        {paymentMethod === "vnpay"
-                          ? "THANH TOÁN QUA VNPAY SANDBOX"
-                          : paymentMethod === "momo"
-                          ? "THANH TOÁN QUA VÍ MOMO SANDBOX"
-                          : "XÁC NHẬN ĐẶT HÀNG TẠP HÓA"}
+                        XÁC NHẬN ĐẶT HÀNG TẠP HÓA
                       </>
                     )}
                   </button>
@@ -1136,45 +869,58 @@ function CheckoutContent() {
           </form>
         </main>
 
-        {/* Interactive VNPay / MoMo Sandbox Payment Gateway Modal (FR07) */}
-        {sandboxModal && (
+        {/* Step 2 Payment QR & Gateway Confirmation Modal (Chỉ hiện SAU KHI bấm Xác nhận đặt hàng) */}
+        {paymentModal && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               {/* Header */}
               <div
                 className={`p-5 text-white flex items-center justify-between ${
-                  sandboxModal === "vnpay"
+                  paymentModal === "cod"
+                    ? "bg-gradient-to-r from-emerald-700 to-emerald-500"
+                    : paymentModal === "vietqr"
+                    ? "bg-gradient-to-r from-[#1b7dae] to-[#0284c7]"
+                    : paymentModal === "vnpay"
                     ? "bg-gradient-to-r from-blue-800 to-[#1b7dae]"
                     : "bg-gradient-to-r from-pink-700 to-pink-500"
                 }`}
               >
                 <div>
                   <div className="text-[11px] uppercase tracking-wider opacity-85 font-bold">
-                    Cổng Thanh Toán Trực Tuyến (Sandbox)
+                    Bước 2: Quét Mã QR & Xác Nhận Thanh Toán
                   </div>
                   <h3 className="text-lg font-black flex items-center gap-2 mt-0.5">
                     <Lock className="w-4 h-4" />
-                    {sandboxModal === "vnpay" ? "VNPAY SANDBOX GATEWAY" : "VÍ MOMO SANDBOX"}
+                    {paymentModal === "cod"
+                      ? "XÁC NHẬN ĐƠN COD & QR SHIPPER"
+                      : paymentModal === "vietqr"
+                      ? "CHUYỂN KHOẢN VIETQR NAPAS 24/7"
+                      : paymentModal === "vnpay"
+                      ? "CỔNG THANH TOÁN VNPAY-QR SANDBOX"
+                      : "VÍ ĐIỆN TỬ MOMO QR SANDBOX"}
                   </h3>
                 </div>
                 <button
                   type="button"
                   disabled={gatewayProcessing}
-                  onClick={() => setSandboxModal(null)}
+                  onClick={() => setPaymentModal(null)}
                   className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleConfirmSandboxPayment} className="p-6 space-y-4 text-xs">
+              <form onSubmit={handleConfirmPaymentModal} className="p-6 space-y-4 text-xs">
+                {/* Summary Strip */}
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between">
                   <div>
                     <div className="text-gray-500">Đơn vị thụ hưởng</div>
-                    <div className="font-bold text-gray-900">Bách Hóa Tổng Hợp Như Ngọc</div>
+                    <div className="font-bold text-gray-900">Cửa Hàng Bách Hóa Online</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-gray-500">Số tiền thanh toán</div>
+                    <div className="text-gray-500">
+                      {paymentModal === "cod" ? "Số tiền thu hộ" : "Số tiền thanh toán"}
+                    </div>
                     <div className="text-lg font-black text-[#df4c00]">{formatPrice(finalTotal)}</div>
                   </div>
                 </div>
@@ -1186,21 +932,162 @@ function CheckoutContent() {
                   </div>
                 )}
 
-                {sandboxModal === "vnpay" ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-4 p-3 rounded-2xl bg-blue-50 border border-blue-200">
-                      <div className="w-20 h-20 rounded-xl border border-blue-200 bg-white p-1 shrink-0 flex items-center justify-center">
+                {/* COD QR Card */}
+                {paymentModal === "cod" && (
+                  <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row items-center gap-4">
+                    <div className="flex flex-col items-center gap-1 shrink-0">
+                      <div className="w-40 h-40 bg-white p-2 rounded-xl border-2 border-emerald-300 shadow-xs flex items-center justify-center">
                         <PaymentQrImage
-                          src={vnpayQrUrl}
-                          alt="VNPay Sandbox QR"
-                          data={vnpayQrPayload}
-                          accentColor="#005BAA"
-                          badgeText="VNPAY"
+                          src={codQrUrl}
+                          alt="QR COD Shipper Cửa Hàng Bách Hóa Online"
+                          data={codQrPayload}
+                          accentColor="#059669"
+                          badgeText="COD QR"
                         />
                       </div>
-                      <div className="text-[11px] text-blue-900 space-y-1">
-                        <div className="font-bold">Quét VNPAY-QR hoặc nhập thẻ ATM test bên dưới</div>
-                        <div>Mã điểm bán: <strong className="font-mono">NHUNGOC01</strong></div>
+                      <span className="text-[10px] font-black text-emerald-700 uppercase tracking-wider">
+                        MÃ QR COD ĐỒNG KIỂM
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs text-gray-700 flex-1">
+                      <div>
+                        Hình thức: <strong className="text-emerald-700">Thu tiền mặt hoặc quét QR khi nhận</strong>
+                      </div>
+                      <div>
+                        Người nhận: <strong>{recipientName} ({recipientPhone})</strong>
+                      </div>
+                      <div>
+                        Đơn vị giao: <strong>Bách Hóa Online Express</strong>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>Mã phiếu COD: </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-mono font-bold text-emerald-800">
+                          {codMemo}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(codMemo, "cod-memo")}
+                          className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {copiedField === "cod-memo" && (
+                          <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* VietQR Card */}
+                {paymentModal === "vietqr" && (
+                  <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 flex flex-col sm:flex-row items-center gap-4">
+                    <div className="flex flex-col items-center gap-1 shrink-0">
+                      <div className="w-40 h-40 bg-white p-2 rounded-xl border-2 border-blue-300 shadow-xs flex items-center justify-center">
+                        <PaymentQrImage
+                          src={vietQrUrl}
+                          alt="VietQR Cửa Hàng Bách Hóa Online"
+                          data={`VIETQR|MB|${bankAccount.accountNumber}|${finalTotal}|${transferMemo}`}
+                          accentColor="#1b7dae"
+                          badgeText="VietQR"
+                        />
+                      </div>
+                      <span className="text-[10px] font-black text-[#1b7dae] uppercase tracking-wider">
+                        MÃ VIETQR NAPAS 24/7
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs text-gray-700 flex-1">
+                      <div>
+                        Ngân hàng: <strong>{bankAccount.bankName}</strong>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>Số tài khoản: </span>
+                        <strong className="text-base text-[#1b7dae] font-mono font-black">
+                          {bankAccount.accountNumber}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(bankAccount.accountNumber, "vietqr-stk")}
+                          className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                          title="Copy STK"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {copiedField === "vietqr-stk" && (
+                          <span className="text-[10px] text-emerald-600 font-bold">Đã sao chép!</span>
+                        )}
+                      </div>
+                      <div>
+                        Chủ tài khoản: <strong>{bankAccount.accountHolder}</strong>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>Nội dung: </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-blue-200 font-mono font-bold text-gray-800">
+                          {transferMemo}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(transferMemo, "vietqr-memo")}
+                          className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {copiedField === "vietqr-memo" && (
+                          <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* VNPay QR + Sandbox Card */}
+                {paymentModal === "vnpay" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-blue-50/60 border border-blue-200">
+                      <div className="flex flex-col items-center gap-1 shrink-0">
+                        <div className="w-36 h-36 rounded-xl border-2 border-blue-700/30 bg-white p-2 shadow-xs flex items-center justify-center">
+                          <PaymentQrImage
+                            src={vnpayQrUrl}
+                            alt="VNPay Sandbox QR"
+                            data={vnpayQrPayload}
+                            accentColor="#005BAA"
+                            badgeText="VNPAY QR"
+                          />
+                        </div>
+                        <span className="text-[10px] font-black text-blue-700 uppercase tracking-wider">
+                          MÃ VNPAY-QR SANDBOX
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-blue-900 space-y-1.5 flex-1">
+                        <div className="font-bold text-xs">Quét mã VNPAY-QR hoặc nhập thẻ ATM test bên dưới</div>
+                        <div className="flex items-center gap-2">
+                          <span>Mã điểm bán: <strong className="font-mono">BACHHOA01</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard("BACHHOA01", "vnpay-merchant")}
+                            className="p-0.5 text-gray-400 hover:text-gray-700 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          {copiedField === "vnpay-merchant" && (
+                            <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>Nội dung: <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">{vnpayMemo}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard(vnpayMemo, "vnpay-memo")}
+                            className="p-0.5 text-gray-400 hover:text-gray-700 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          {copiedField === "vnpay-memo" && (
+                            <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                          )}
+                        </div>
                         <div>OTP mặc định: <strong className="font-mono">123456</strong></div>
                       </div>
                     </div>
@@ -1243,21 +1130,54 @@ function CheckoutContent() {
                       </div>
                     </div>
                   </div>
-                ) : (
+                )}
+
+                {/* MoMo QR + Sandbox */}
+                {paymentModal === "momo" && (
                   <div className="space-y-3">
-                    <div className="flex items-center gap-4 p-3 rounded-2xl bg-pink-50 border border-pink-200">
-                      <div className="w-20 h-20 rounded-xl border border-pink-200 bg-white p-1 shrink-0 flex items-center justify-center">
-                        <PaymentQrImage
-                          src={momoQrUrl}
-                          alt="MoMo Sandbox QR"
-                          data={momoQrPayload}
-                          accentColor="#A50064"
-                          badgeText="MoMo"
-                        />
+                    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-pink-50/70 border border-pink-200">
+                      <div className="flex flex-col items-center gap-1 shrink-0">
+                        <div className="w-36 h-36 rounded-xl border-2 border-pink-400/40 bg-white p-2 shadow-xs flex items-center justify-center">
+                          <PaymentQrImage
+                            src={momoQrUrl}
+                            alt="MoMo Sandbox QR"
+                            data={momoQrPayload}
+                            accentColor="#A50064"
+                            badgeText="MoMo QR"
+                          />
+                        </div>
+                        <span className="text-[10px] font-black text-pink-700 uppercase tracking-wider">
+                          MÃ QR VÍ MOMO
+                        </span>
                       </div>
-                      <div className="text-[11px] text-pink-900 space-y-1">
-                        <div className="font-bold">Quét mã QR hoặc nhập OTP ví MoMo test</div>
-                        <div>Tài khoản ví: <strong className="font-mono">{momoPhone}</strong></div>
+                      <div className="text-[11px] text-pink-900 space-y-1.5 flex-1">
+                        <div className="font-bold text-xs">Quét mã QR Ví MoMo hoặc nhập OTP bên dưới</div>
+                        <div className="flex items-center gap-2">
+                          <span>Tài khoản ví: <strong className="font-mono">0908123456</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard("0908123456", "momo-phone")}
+                            className="p-0.5 text-gray-400 hover:text-gray-700 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          {copiedField === "momo-phone" && (
+                            <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>Lời nhắn: <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-pink-200">{momoMemo}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard(momoMemo, "momo-memo")}
+                            className="p-0.5 text-gray-400 hover:text-gray-700 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          {copiedField === "momo-memo" && (
+                            <span className="text-[10px] text-emerald-600 font-bold">Đã copy!</span>
+                          )}
+                        </div>
                         <div>OTP mặc định: <strong className="font-mono">000000</strong></div>
                       </div>
                     </div>
@@ -1288,16 +1208,30 @@ function CheckoutContent() {
                   <button
                     type="button"
                     disabled={gatewayProcessing}
-                    onClick={() => setGatewayError("Mô phỏng giao dịch thất bại (Mã lỗi 24: Khách hàng hủy / Không đủ số dư). Bạn có thể thử lại!")}
-                    className="px-3 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
+                    onClick={() => setPaymentModal(null)}
+                    className="px-3.5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
                   >
-                    Test Lỗi
+                    Đổi phương thức
                   </button>
+                  {(paymentModal === "vnpay" || paymentModal === "momo") && (
+                    <button
+                      type="button"
+                      disabled={gatewayProcessing}
+                      onClick={() => setGatewayError("Mô phỏng giao dịch thất bại (Mã lỗi 24: Khách hàng hủy / Không đủ số dư). Bạn có thể thử lại!")}
+                      className="px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer"
+                    >
+                      Test Lỗi
+                    </button>
+                  )}
                   <button
                     type="submit"
                     disabled={gatewayProcessing}
                     className={`flex-1 py-2.5 px-4 rounded-xl text-white font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
-                      sandboxModal === "vnpay"
+                      paymentModal === "cod"
+                        ? "bg-emerald-600 hover:bg-emerald-700"
+                        : paymentModal === "vietqr"
+                        ? "bg-[#1b7dae] hover:bg-[#15638c]"
+                        : paymentModal === "vnpay"
                         ? "bg-blue-700 hover:bg-blue-800"
                         : "bg-pink-600 hover:bg-pink-700"
                     }`}
@@ -1305,12 +1239,16 @@ function CheckoutContent() {
                     {gatewayProcessing ? (
                       <>
                         <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                        Đang xác thực Sandbox...
+                        Đang xác nhận đơn hàng...
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="w-4 h-4" />
-                        Xác Nhận Thanh Toán
+                        {paymentModal === "cod"
+                          ? "Hoàn Tất Đặt Đơn COD"
+                          : paymentModal === "vietqr"
+                          ? "Tôi Đã Quét QR & Hoàn Tất"
+                          : "Xác Nhận Thanh Toán"}
                       </>
                     )}
                   </button>

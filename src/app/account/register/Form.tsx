@@ -4,7 +4,6 @@ import React, { useActionState, useState } from "react";
 import { register } from "../actions";
 import Link from "next/link";
 import { ChevronRight, UserPlus, Lock, Mail, User, Phone, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { CartProvider } from "@/context/CartContext";
 import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
 import { Header } from "@/components/bachhoanhungoc/Header";
 import { Navbar } from "@/components/bachhoanhungoc/Navbar";
@@ -26,7 +25,6 @@ export default function RegisterPage() {
   const [error, submit, pending] = useActionState(register, "");
 
   return (
-    <CartProvider>
       <div className="min-h-screen bg-white text-[#141414] font-sans antialiased pb-14 lg:pb-0">
         <TopHeader />
         <Header onToggleMobileMenu={() => setMobileMenuOpen(true)} />
@@ -53,7 +51,7 @@ export default function RegisterPage() {
                 Đăng ký tài khoản
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Tạo tài khoản để theo dõi đơn hàng và nhận nhiều ưu đãi độc quyền từ Bách Hóa Như Ngọc
+                Tạo tài khoản để theo dõi đơn hàng và nhận nhiều ưu đãi độc quyền từ Cửa Hàng Bách Hóa Online
               </p>
             </div>
 
@@ -192,7 +190,7 @@ export default function RegisterPage() {
                   <Link href="/chinh-sach-bao-mat" className="text-[#1b7dae] hover:underline">
                     Chính sách bảo mật
                   </Link>{" "}
-                  và điều khoản dịch vụ của Bách Hóa Như Ngọc.
+                  và điều khoản dịch vụ của Cửa Hàng Bách Hóa Online.
                 </label>
               </div>
 
@@ -226,6 +224,5 @@ export default function RegisterPage() {
           setIsMobileMenuOpen={setMobileMenuOpen}
         />
       </div>
-    </CartProvider>
   );
 }

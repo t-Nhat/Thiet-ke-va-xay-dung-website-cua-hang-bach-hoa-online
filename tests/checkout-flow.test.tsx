@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CheckoutPage from "@/app/checkout/page";
+import CheckoutPage from "@/components/commerce-nhat/CheckoutPage";
 import { OrderReceipt } from "@/app/checkout/success/OrderReceipt";
 import { GET as listOrders, POST as createOrder } from "@/app/api/orders/route";
 import { GET as readOrder, PATCH as updateOrder } from "@/app/api/orders/[id]/route";

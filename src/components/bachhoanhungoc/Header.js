@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import {
   Search,
   Phone,
@@ -30,24 +30,33 @@ const POPULAR_SEARCHES = [
 ];
 
 export function Header({ onToggleMobileMenu }) {
-  const router = useRouter();
+  const router = useContext(AppRouterContext);
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { totalItems, setIsCartOpen } = useCart();
   const { currentUser, isAuthenticated, isAdmin, logout, demoLogin } = useAuth();
 
+  const navigateToSearch = (term) => {
+    const url = `/search?query=${encodeURIComponent(term)}`;
+    if (router) {
+      router.push(url);
+    } else if (typeof window !== "undefined") {
+      window.location.assign(url);
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/search?query=${encodeURIComponent(searchQuery.trim())}`);
+      navigateToSearch(searchQuery.trim());
       setSearchFocused(false);
     }
   };
 
   const handleSelectPopular = (term) => {
     setSearchQuery(term);
-    router.push(`/search?query=${encodeURIComponent(term)}`);
+    navigateToSearch(term);
     setSearchFocused(false);
   };
 

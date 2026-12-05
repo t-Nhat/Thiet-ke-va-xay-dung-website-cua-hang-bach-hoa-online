@@ -275,6 +275,27 @@ export default function AdminPage() {
               <span>{seeding ? "Đang nạp..." : "Đồng bộ MongoDB"}</span>
             </button>
 
+            <div className="hidden xl:flex items-center gap-1.5">
+              <Link
+                href="/admin/products"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#1b7dae] text-xs font-bold transition-colors"
+              >
+                Trang Sản phẩm
+              </Link>
+              <Link
+                href="/admin/orders"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#1b7dae] text-xs font-bold transition-colors"
+              >
+                Trang Đơn hàng
+              </Link>
+              <Link
+                href="/admin/vouchers"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#1b7dae] text-xs font-bold transition-colors"
+              >
+                Trang Voucher
+              </Link>
+            </div>
+
             <Link
               href="/"
               target="_blank"

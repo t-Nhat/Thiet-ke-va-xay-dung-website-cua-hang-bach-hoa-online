@@ -106,14 +106,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 items-center justify-between border-b border-gray-100 px-5">
           <Link href="/admin" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b7dae] text-sm font-black text-white shadow-xs">
-              NN
+              BH
             </div>
             <div className="leading-tight">
               <span className="block text-sm font-bold text-gray-900">
-                Như Ngọc Admin
+                Admin Bách Hóa Online
               </span>
               <span className="block text-[11px] text-gray-500">
-                Bách hóa tổng hợp
+                Cửa Hàng Bách Hóa Online
               </span>
             </div>
           </Link>
@@ -221,7 +221,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 {currentTitle}
               </h1>
               <p className="hidden text-xs text-gray-500 sm:block">
-                Hệ thống quản trị Bách Hóa Tổng Hợp Như Ngọc
+                Hệ thống quản trị Cửa Hàng Bách Hóa Online
               </p>
             </div>
           </div>

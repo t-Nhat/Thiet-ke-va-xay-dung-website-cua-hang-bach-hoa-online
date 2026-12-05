@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { getCanonicalProductId, type Product, type ProductUnitKey } from "@/types/product";
 import { getCartItemLineKey, getCartItemUnitPrice, normalizeCartItem, normalizeCartItems, type CartContextType, type CartItem } from "@/types/cart";
+import { sanitizeProductImage } from "@/data/groceryData";
 
 export type { CartItem } from "@/types/cart";
 
@@ -37,7 +38,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       const savedWishlist = readStorage("wishlist_items");
       const savedVoucher = readStorage("cart_voucher");
-      setCart(normalizeCartItems(readStorage("cart_items")));
+      setCart(
+        normalizeCartItems(readStorage("cart_items")).map((item) => ({
+          ...item,
+          product: sanitizeProductImage(item.product),
+        }))
+      );
       setWishlist(Array.isArray(savedWishlist)
         ? [...new Set(savedWishlist.filter((id) => typeof id === "string").map(getCanonicalProductId))]
         : []);
@@ -60,7 +66,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [appliedVoucherCode, isHydrated]);
 
   const addToCart = (product: Product, quantity = 1, unit?: ProductUnitKey) => {
-    const line = normalizeCartItem({ product, quantity, selectedUnit: unit });
+    const cleanProduct = sanitizeProductImage(product);
+    const line = normalizeCartItem({ product: cleanProduct, quantity, selectedUnit: unit });
     if (!line) return;
     setCart((prev) => normalizeCartItems([...prev, line]));
     setIsCartOpen(true);
@@ -89,6 +96,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clearCart = () => {
     writeStorage("cart_items", []);
     writeStorage("cart_voucher", null);
+    try {
+      localStorage.removeItem("bachhoanhungoc_cart_voucher");
+    } catch {}
     setCart([]);
     setAppliedVoucherCode(null);
   };

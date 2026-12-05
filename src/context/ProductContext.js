@@ -25,11 +25,16 @@ export function ProductProvider({ children }) {
   const fetchProducts = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/products");
+      const res = await fetch("/api/products?fallback=1");
       if (res.ok) {
         const json = await res.json();
-        if (json.source === "mongodb" && Array.isArray(json.data) && json.data.length > 0) {
-          const sanitized = sanitizeProductsList(json.data);
+        const incoming = Array.isArray(json.data)
+          ? json.data
+          : Array.isArray(json.items)
+          ? json.items
+          : null;
+        if (incoming && incoming.length > 0 && json.source !== "fallback_defaults") {
+          const sanitized = sanitizeProductsList(incoming);
           setProducts(sanitized);
           try {
             localStorage.setItem("bachhoanhungoc_products", JSON.stringify(sanitized));

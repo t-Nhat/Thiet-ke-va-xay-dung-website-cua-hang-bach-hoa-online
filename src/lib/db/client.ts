@@ -174,6 +174,11 @@ function getOrCreateLazyRuntimeExecutor(connectionString: string): DbExecutor {
   return lazyExecutor;
 }
 
+export function isPgConfigured(): boolean {
+  const state = getDbState();
+  return Boolean(state.testExecutor || process.env.DATABASE_URL?.trim());
+}
+
 export function getDbExecutor(): DbExecutor {
   const state = getDbState();
   if (state.testExecutor) {

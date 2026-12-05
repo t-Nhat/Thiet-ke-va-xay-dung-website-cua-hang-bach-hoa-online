@@ -4,7 +4,6 @@ import React, { useActionState, useState } from "react";
 import { login } from "../actions";
 import Link from "next/link";
 import { ChevronRight, LogIn, Lock, Mail, Eye, EyeOff } from "lucide-react";
-import { CartProvider } from "@/context/CartContext";
 import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
 import { Header } from "@/components/bachhoanhungoc/Header";
 import { Navbar } from "@/components/bachhoanhungoc/Navbar";
@@ -21,7 +20,6 @@ export default function LoginPage() {
   const [error, submit, pending] = useActionState(login, "");
 
   return (
-    <CartProvider>
       <div className="min-h-screen bg-white text-[#141414] font-sans antialiased pb-14 lg:pb-0">
         <TopHeader />
         <Header onToggleMobileMenu={() => setMobileMenuOpen(true)} />
@@ -127,6 +125,5 @@ export default function LoginPage() {
           setIsMobileMenuOpen={setMobileMenuOpen}
         />
       </div>
-    </CartProvider>
   );
 }

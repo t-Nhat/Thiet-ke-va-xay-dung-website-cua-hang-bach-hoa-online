@@ -10,7 +10,6 @@ import {
   ExternalLink,
   LogOut,
 } from "lucide-react";
-import { CartProvider } from "@/context/CartContext";
 import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
 import { Header } from "@/components/bachhoanhungoc/Header";
 import { Navbar } from "@/components/bachhoanhungoc/Navbar";
@@ -36,7 +35,6 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
 
 
   return (
-    <CartProvider>
       <div className="min-h-screen bg-[#f8f9fa] text-[#141414] font-sans antialiased pb-14 lg:pb-0">
         <TopHeader />
         <Header onToggleMobileMenu={() => setMobileMenuOpen(true)} />
@@ -198,7 +196,7 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
                         Đơn hàng của bạn
                       </h2>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Theo dõi tình trạng đơn đặt hàng tại Bách Hóa Như Ngọc
+                        Theo dõi tình trạng đơn đặt hàng tại Cửa Hàng Bách Hóa Online
                       </p>
                     </div>
                     <Link
@@ -296,6 +294,5 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
           setIsMobileMenuOpen={setMobileMenuOpen}
         />
       </div>
-    </CartProvider>
   );
 }

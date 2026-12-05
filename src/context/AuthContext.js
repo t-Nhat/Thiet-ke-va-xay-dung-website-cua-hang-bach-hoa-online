@@ -560,10 +560,24 @@ export function AuthProvider({ children }) {
   );
 }
 
+const FALLBACK_AUTH_CONTEXT = {
+  currentUser: null,
+  users: [],
+  isAuthenticated: false,
+  isAdmin: false,
+  isHydrated: false,
+  register: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
+  login: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
+  logout: () => {},
+  demoLogin: () => {},
+  addPoints: () => {},
+  awardOrderPoints: () => {},
+  adjustUserPoints: () => {},
+  toggleUserStatus: () => {},
+  getPointsHistory: () => [],
+};
+
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  return context ?? FALLBACK_AUTH_CONTEXT;
 }

@@ -4,7 +4,13 @@ import { db } from "@/lib/db";
 
 export const sessionCookie = "nhungoc_session";
 export const publicProfile = {
-  id: true, email: true, name: true, phone: true, address: true, birthDate: true, role: true,
+  id: true,
+  email: true,
+  name: true,
+  phone: true,
+  address: true,
+  birthDate: true,
+  role: true,
 } as const;
 
 function digest(token: string) {
@@ -19,17 +25,25 @@ export function newSession() {
 
 export async function setSessionCookie(token: string, expires: Date) {
   (await cookies()).set(sessionCookie, token, {
-    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires,
   });
 }
 
 export async function sessionUser(token?: string) {
-  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const session = await db.session.findFirst({
-    where: { tokenHash: digest(token), expiresAt: { gt: new Date() } },
-    select: { user: { select: publicProfile } },
-  });
-  return session?.user ?? null;
+  if (!process.env.DATABASE_URL || !token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  try {
+    const session = await db.session.findFirst({
+      where: { tokenHash: digest(token), expiresAt: { gt: new Date() } },
+      select: { user: { select: publicProfile } },
+    });
+    return session?.user ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function currentUser() {
@@ -39,6 +53,10 @@ export async function currentUser() {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(sessionCookie)?.value;
-  if (token) await db.session.deleteMany({ where: { tokenHash: digest(token) } });
+  if (token && process.env.DATABASE_URL) {
+    try {
+      await db.session.deleteMany({ where: { tokenHash: digest(token) } });
+    } catch {}
+  }
   jar.delete(sessionCookie);
 }

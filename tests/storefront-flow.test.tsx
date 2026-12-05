@@ -4,12 +4,12 @@ import { GET as getProduct } from "@/app/api/products/[id]/route";
 import { GET as getReviews, POST as writeReview } from "@/app/api/products/[id]/reviews/route";
 import { GET as listProducts } from "@/app/api/products/route";
 import { POST as checkVoucher } from "@/app/api/vouchers/check/route";
-import ProductDetailPage from "@/app/products/[slug]/page";
-import LegacyHaoHaoPage from "@/app/mi-hao-hao-tom-chua-cay-goi-75g/page";
-import CartPage from "@/app/cart/page";
-import CollectionsPage from "@/app/collections/all/page";
-import SearchPage from "@/app/search/page";
-import WishlistPage from "@/app/san-pham-yeu-thich/page";
+import ProductDetailPage from "@/components/commerce-nhat/ProductDetailPage";
+import LegacyHaoHaoPage from "@/components/commerce-nhat/LegacyHaoHaoPage";
+import CartPage from "@/components/commerce-nhat/CartPage";
+import CollectionsPage from "@/components/commerce-nhat/CollectionsPage";
+import SearchPage from "@/components/commerce-nhat/SearchPage";
+import WishlistPage from "@/components/commerce-nhat/WishlistPage";
 import { DEFAULT_SEED_PRODUCTS } from "@/lib/db/schema";
 import { setupCommerceTestDatabase } from "./helpers/commerce-db";
 

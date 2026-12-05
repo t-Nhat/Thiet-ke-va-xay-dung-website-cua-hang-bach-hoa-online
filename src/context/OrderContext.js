@@ -83,7 +83,7 @@ export function OrderProvider({ children }) {
 
   const fetchOrders = async () => {
     try {
-      const res = await fetch("/api/orders");
+      const res = await fetch("/api/orders?client=1");
       if (res.ok) {
         const json = await res.json();
         if (json.source === "mongodb" && Array.isArray(json.data) && json.data.length > 0) {

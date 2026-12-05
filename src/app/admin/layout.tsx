@@ -2,17 +2,14 @@ import type { Metadata } from "next";
 
 import { ToastProvider } from "@/components/ui/toast";
 import { AdminProvider } from "@/context/AdminContext";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminRouteShell } from "@/components/admin/AdminRouteShell";
 
 export const metadata: Metadata = {
-  title: "Quản trị | Bách Hóa Tổng Hợp Như Ngọc",
+  title: "Quản trị | Cửa Hàng Bách Hóa Online",
   description:
-    "Trang quản trị sản phẩm, đơn hàng và voucher của Bách Hóa Tổng Hợp Như Ngọc.",
+    "Trang quản trị sản phẩm, đơn hàng, voucher, CRM và xuất Excel của Cửa Hàng Bách Hóa Online.",
 };
 
-/**
- * Isolated layout for all /admin/* pages with sidebar navigation and shared admin state.
- */
 export default function AdminLayout({
   children,
 }: Readonly<{
@@ -21,7 +18,7 @@ export default function AdminLayout({
   return (
     <ToastProvider>
       <AdminProvider>
-        <AdminShell>{children}</AdminShell>
+        <AdminRouteShell>{children}</AdminRouteShell>
       </AdminProvider>
     </ToastProvider>
   );

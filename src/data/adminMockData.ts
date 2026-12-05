@@ -34,7 +34,7 @@ function inferBrand(name: string): string {
   if (lower.includes("oreo") || lower.includes("afc")) return "Mondelez";
   if (lower.includes("cung đình")) return "Micoem";
   if (lower.includes("3 miền")) return "Uniben";
-  return "Như Ngọc";
+  return "Cửa Hàng Bách Hóa Online";
 }
 
 export const INITIAL_ADMIN_PRODUCTS: AdminProduct[] = [
@@ -56,7 +56,7 @@ export const INITIAL_ADMIN_PRODUCTS: AdminProduct[] = [
     totalStock: p.totalStock ?? 45 + ((idx * 17) % 80),
     soldCount: p.soldCount ?? 18 + idx * 7,
     isFlashSale: idx < 4,
-    description: "Sản phẩm chính hãng phân phối tại Bách Hóa Tổng Hợp Như Ngọc.",
+    description: "Sản phẩm chính hãng phân phối tại Cửa Hàng Bách Hóa Online.",
   })),
   ...FLASH_SALE_PRODUCTS.map((p, idx) => ({
     ...p,

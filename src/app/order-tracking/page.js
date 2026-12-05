@@ -64,7 +64,7 @@ function OrderTrackingContent() {
           setCurrentOrder(found);
         } else {
           try {
-            const res = await fetch(`/api/orders?code=${encodeURIComponent(initialCode)}`);
+            const res = await fetch(`/api/orders?client=1&code=${encodeURIComponent(initialCode)}`);
             if (res.ok) {
               const json = await res.json();
               if (json.data && json.data.length > 0) {
@@ -107,7 +107,7 @@ function OrderTrackingContent() {
     }
 
     try {
-      const queryParams = new URLSearchParams({ code: searchCode.trim() });
+      const queryParams = new URLSearchParams({ client: "1", code: searchCode.trim() });
       if (searchPhone.trim()) queryParams.set("phone", searchPhone.trim());
       const res = await fetch(`/api/orders?${queryParams.toString()}`);
       if (res.ok) {

@@ -1,25 +1,25 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { Product } from "@/data/mockData";
+import { getCanonicalProductId, type Product, type ProductUnitKey } from "@/types/product";
+import { getCartItemLineKey, getCartItemUnitPrice, normalizeCartItem, normalizeCartItems, type CartContextType, type CartItem } from "@/types/cart";
 
-export interface CartItem {
-  product: Product;
-  quantity: number;
+export type { CartItem } from "@/types/cart";
+
+function readStorage(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
 }
 
-interface CartContextType {
-  cart: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  totalItems: number;
-  totalPrice: number;
-  isCartOpen: boolean;
-  setIsCartOpen: (open: boolean) => void;
-  wishlistCount: number;
-  toggleWishlist: (productId: string) => void;
-  wishlist: string[];
+function writeStorage(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be disabled or full.
+  }
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -28,76 +28,83 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem("cart_items");
-      if (savedCart) setCart(JSON.parse(savedCart));
-      const savedWishlist = localStorage.getItem("wishlist_items");
-      if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
-    } catch {
-      // ignore
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const savedWishlist = readStorage("wishlist_items");
+      const savedVoucher = readStorage("cart_voucher");
+      setCart(normalizeCartItems(readStorage("cart_items")));
+      setWishlist(Array.isArray(savedWishlist)
+        ? [...new Set(savedWishlist.filter((id) => typeof id === "string").map(getCanonicalProductId))]
+        : []);
+      setAppliedVoucherCode(typeof savedVoucher === "string" ? savedVoucher : null);
+      setIsHydrated(true);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("cart_items", JSON.stringify(cart));
-    } catch {
-      // ignore
-    }
-  }, [cart]);
+    if (isHydrated) writeStorage("cart_items", cart);
+  }, [cart, isHydrated]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("wishlist_items", JSON.stringify(wishlist));
-    } catch {
-      // ignore
-    }
-  }, [wishlist]);
+    if (isHydrated) writeStorage("wishlist_items", wishlist);
+  }, [wishlist, isHydrated]);
 
-  const addToCart = (product: Product, quantity = 1) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { product, quantity }];
-    });
+  useEffect(() => {
+    if (isHydrated) writeStorage("cart_voucher", appliedVoucherCode);
+  }, [appliedVoucherCode, isHydrated]);
+
+  const addToCart = (product: Product, quantity = 1, unit?: ProductUnitKey) => {
+    const line = normalizeCartItem({ product, quantity, selectedUnit: unit });
+    if (!line) return;
+    setCart((prev) => normalizeCartItems([...prev, line]));
     setIsCartOpen(true);
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const matchesLine = (item: CartItem, idOrLineKey: string) =>
+    getCartItemLineKey(item) === idOrLineKey || item.product.id === idOrLineKey;
+
+  const removeFromCart = (idOrLineKey: string) => {
+    setCart((prev) => prev.filter((item) => !matchesLine(item, idOrLineKey)));
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (idOrLineKey: string, quantity: number) => {
+    if (!Number.isSafeInteger(quantity)) return;
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(idOrLineKey);
       return;
     }
     setCart((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
+        matchesLine(item, idOrLineKey) ? { ...item, quantity } : item
       )
     );
   };
 
+  const clearCart = () => {
+    writeStorage("cart_items", []);
+    writeStorage("cart_voucher", null);
+    setCart([]);
+    setAppliedVoucherCode(null);
+  };
+
   const toggleWishlist = (productId: string) => {
+    const id = getCanonicalProductId(productId);
     setWishlist((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
+      prev.includes(id)
+        ? prev.filter((favorite) => favorite !== id)
+        : [...prev, id]
     );
   };
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = cart.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (sum, item) => sum + getCartItemUnitPrice(item) * item.quantity,
     0
   );
 
@@ -108,13 +115,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         addToCart,
         removeFromCart,
         updateQuantity,
+        clearCart,
         totalItems,
         totalPrice,
+        isHydrated,
         isCartOpen,
         setIsCartOpen,
         wishlistCount: wishlist.length,
         toggleWishlist,
         wishlist,
+        appliedVoucherCode,
+        setAppliedVoucherCode,
       }}
     >
       {children}

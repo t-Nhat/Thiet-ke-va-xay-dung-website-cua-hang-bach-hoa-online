@@ -10,7 +10,9 @@ import { Navbar } from "@/components/bachhoanhungoc/Navbar";
 import { Footer } from "@/components/bachhoanhungoc/Footer";
 import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
-import { CATALOG_PRODUCTS, MEGA_MENU_CATEGORIES, Product } from "@/data/mockData";
+import { MEGA_MENU_CATEGORIES } from "@/data/mockData";
+import { useProductList } from "@/hooks/useProductData";
+import { getProductSlug } from "@/types/product";
 
 export default function CollectionsAllPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -36,6 +38,7 @@ function CollectionsAllContent({
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [priceRange, setPriceRange] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("default");
+  const { data: products, error, loading } = useProductList();
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" })
@@ -45,7 +48,7 @@ function CollectionsAllContent({
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
-    let list = [...CATALOG_PRODUCTS];
+    let list = [...(products ?? [])];
 
     if (selectedCategory !== "all") {
       list = list.filter((p) => p.category === selectedCategory);
@@ -72,7 +75,7 @@ function CollectionsAllContent({
     }
 
     return list;
-  }, [selectedCategory, priceRange, sortBy]);
+  }, [products, selectedCategory, priceRange, sortBy]);
 
   return (
     <div className="min-h-screen bg-white text-[#141414] font-sans antialiased pb-14 lg:pb-0">
@@ -224,7 +227,9 @@ function CollectionsAllContent({
             </div>
 
             {/* Products Grid */}
-            {filteredProducts.length === 0 ? (
+            {loading || error ? (
+              <p role={error ? "alert" : "status"}>{error ?? "Đang tải sản phẩm…"}</p>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-16 bg-gray-50 rounded-2xl">
                 <p className="text-gray-500 text-sm">
                   Không tìm thấy sản phẩm nào phù hợp với bộ lọc.
@@ -255,9 +260,9 @@ function CollectionsAllContent({
                     </div>
 
                     <div className="space-y-2 flex-1 flex flex-col justify-between">
-                      <h4 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
+                      <Link href={`/products/${encodeURIComponent(getProductSlug(prod))}`} className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
                         {prod.name}
-                      </h4>
+                      </Link>
 
                       <div className="text-sm font-bold text-[#df4c00]">
                         {formatPrice(prod.price)}

@@ -22,46 +22,55 @@ import { Navbar } from "@/components/bachhoanhungoc/Navbar";
 import { Footer } from "@/components/bachhoanhungoc/Footer";
 import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
-import { FLASH_SALE_PRODUCTS, NOODLE_PRODUCTS, Product } from "@/data/mockData";
+import { useProduct, useProductList } from "@/hooks/useProductData";
+import { resolveCartUnit } from "@/types/cart";
+import { getProductSlug, getProductStock, type ProductUnitKey, type StoreProduct } from "@/types/product";
+import { ReviewSection } from "./ReviewSection";
 
 export default function ProductDetailPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { slug } = useParams<{ slug: string }>();
+  const { data: product, error, loading } = useProduct(slug);
 
   return (
     <CartProvider>
-      <ProductDetailContent
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-      />
+      {product ? (
+        <ProductDetailContent
+          key={product.id}
+          product={product}
+          mobileMenuOpen={mobileMenuOpen}
+          setMobileMenuOpen={setMobileMenuOpen}
+        />
+      ) : (
+        <main className="max-w-[1200px] mx-auto px-4 py-8">
+          <p role={error ? "alert" : "status"}>{loading ? "Đang tải sản phẩm…" : error ?? "Không tìm thấy sản phẩm."}</p>
+          <Link href="/collections/all">Xem danh sách sản phẩm</Link>
+        </main>
+      )}
     </CartProvider>
   );
 }
 
 function ProductDetailContent({
+  product,
   mobileMenuOpen,
   setMobileMenuOpen,
 }: {
+  product: StoreProduct;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (open: boolean) => void;
 }) {
-  const params = useParams();
-  const slug = params?.slug as string;
   const { addToCart, toggleWishlist, wishlist } = useCart();
 
   const [quantity, setQuantity] = useState(1);
-  const [selectedUnit, setSelectedUnit] = useState<"goi" | "thung">("goi");
+  const [selectedUnit, setSelectedUnit] = useState<ProductUnitKey>(() => resolveCartUnit(product));
   const [added, setAdded] = useState(false);
-
-  // Sample active product
-  const product: Product = {
-    id: "sp-hao-hao",
-    name: "Mì Hảo Hảo tôm chua cay gói 75g",
-    price: selectedUnit === "goi" ? 5000 : 145000,
-    originalPrice: selectedUnit === "goi" ? 5500 : 155000,
-    discountPercent: 10,
-    image:
-      "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/mi-hao-hao-vi-tom-chua-cay-goi-75g-202110110919568290-jfif-1667463961664.jpg?v=1667525958653",
-  };
+  const variant = product.variants?.find((item) => item.unit === selectedUnit);
+  const price = variant?.price ?? product.price;
+  const originalPrice = variant?.originalPrice ?? product.originalPrice;
+  const stock = variant?.stock ?? getProductStock(product);
+  const relatedQuery = new URLSearchParams({ category: product.category ?? "" }).toString();
+  const { data: related } = useProductList(relatedQuery, Boolean(product.category));
 
   const isFavorited = wishlist.includes(product.id);
 
@@ -72,7 +81,7 @@ function ProductDetailContent({
       .trim() + "₫";
 
   const handleBuy = () => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, selectedUnit);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
@@ -94,7 +103,7 @@ function ProductDetailContent({
             href="/collections/all"
             className="hover:text-[#1b7dae] transition-colors"
           >
-            Mì, cháo, phở, bún ăn liền
+            {product.category || "Sản phẩm"}
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-[#1b7dae] font-semibold line-clamp-1">
@@ -134,15 +143,15 @@ function ProductDetailContent({
               </h1>
               <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
                 <div>
-                  Thương hiệu: <strong className="text-gray-800">ACECOOK</strong>
+                  Thương hiệu: <strong className="text-gray-800">{product.brand || "Đang cập nhật"}</strong>
                 </div>
                 <div>|</div>
                 <div>
-                  Mã sản phẩm: <strong className="text-gray-800">SP0096</strong>
+                  Mã sản phẩm: <strong className="text-gray-800">{product.sku || product.id}</strong>
                 </div>
                 <div>|</div>
                 <div>
-                  Tình trạng: <span className="text-emerald-600 font-semibold">Còn hàng</span>
+                  Tình trạng: <span className="font-semibold">{stock > 0 ? "Còn hàng" : "Hết hàng"}</span>
                 </div>
               </div>
             </div>
@@ -150,48 +159,49 @@ function ProductDetailContent({
             {/* Price */}
             <div className="bg-orange-50/50 p-4 rounded-xl flex items-baseline gap-3">
               <span className="text-2xl sm:text-3xl font-extrabold text-[#df4c00]">
-                {formatPrice(product.price)}
+                {formatPrice(price)}
               </span>
-              {product.originalPrice && (
+              {originalPrice ? (
                 <span className="text-sm text-gray-400 line-through">
-                  {formatPrice(product.originalPrice)}
+                  {formatPrice(originalPrice)}
                 </span>
-              )}
-              {product.discountPercent && (
+              ) : null}
+              {originalPrice && originalPrice > price ? (
                 <span className="bg-[#ff424e] text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                  -{product.discountPercent}%
+                  -{Math.round((1 - price / originalPrice) * 100)}%
                 </span>
-              )}
+              ) : null}
             </div>
 
             {/* Quy cách lựa chọn */}
+            {Boolean(product.variants?.length) && (
             <div className="space-y-2">
               <label className="text-xs font-bold text-gray-700 uppercase">
                 Quy cách đóng gói:
               </label>
               <div className="flex items-center gap-3">
+                {product.variants?.map((option) => (
                 <button
-                  onClick={() => setSelectedUnit("goi")}
+                  key={option.unit}
+                  type="button"
+                  aria-pressed={selectedUnit === option.unit}
+                  onClick={() => {
+                    setSelectedUnit(option.unit);
+                    setQuantity(1);
+                    setAdded(false);
+                  }}
                   className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
-                    selectedUnit === "goi"
+                    selectedUnit === option.unit
                       ? "border-[#1b7dae] bg-blue-50/50 text-[#1b7dae]"
                       : "border-gray-200 text-gray-700 hover:border-gray-300"
                   }`}
                 >
-                  Gói 75g (5.000₫)
+                  {option.label} ({formatPrice(option.price)})
                 </button>
-                <button
-                  onClick={() => setSelectedUnit("thung")}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
-                    selectedUnit === "thung"
-                      ? "border-[#1b7dae] bg-blue-50/50 text-[#1b7dae]"
-                      : "border-gray-200 text-gray-700 hover:border-gray-300"
-                  }`}
-                >
-                  Thùng 30 gói (145.000₫)
-                </button>
+                ))}
               </div>
             </div>
+            )}
 
             {/* Quantity */}
             <div className="space-y-2 pt-1">
@@ -210,6 +220,7 @@ function ProductDetailContent({
                 </span>
                 <button
                   onClick={() => setQuantity((q) => q + 1)}
+                  disabled={quantity >= stock}
                   className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
@@ -221,6 +232,7 @@ function ProductDetailContent({
             <div className="flex flex-col sm:flex-row gap-3 pt-3">
               <button
                 onClick={handleBuy}
+                disabled={stock < quantity}
                 className="flex-1 py-3.5 px-6 bg-[#ff424e] hover:bg-[#df323d] text-white font-bold rounded-xl text-sm transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 {added ? (
@@ -282,19 +294,10 @@ function ProductDetailContent({
           <h2 className="text-lg font-bold text-[#212b36] border-b border-gray-200 pb-3 mb-4">
             Mô tả sản phẩm
           </h2>
-          <div className="space-y-3 text-sm text-gray-700 leading-relaxed">
-            <p>
-              <strong>Mì Hảo Hảo tôm chua cay</strong> là sản phẩm mì ăn liền quốc dân được hàng triệu gia đình Việt Nam tin dùng. Sản phẩm được sản xuất theo công nghệ Nhật Bản hiện đại của tập đoàn Acecook Việt Nam.
-            </p>
-            <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Khối lượng tịnh:</strong> 75g/gói</li>
-              <li><strong>Hương vị:</strong> Tôm chua cay đậm đà, sợi mì dai ngon vàng óng</li>
-              <li><strong>Thành phần:</strong> Bột mì, dầu cọ tinh luyện, muối, đường, tôm, ớt, rau sấy khô...</li>
-              <li><strong>Cách dùng:</strong> Cho vắt mì và các gói gia vị vào tô. Chế khoảng 400ml nước sôi, đậy nắp trong 3 phút, trộn đều và thưởng thức.</li>
-              <li><strong>Bảo quản:</strong> Nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.</li>
-            </ul>
-          </div>
+          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{product.description || "Chưa có mô tả sản phẩm."}</p>
         </div>
+
+        <ReviewSection key={product.id} productId={product.id} productName={product.name} />
 
         {/* Related Products */}
         <div className="mt-8">
@@ -302,9 +305,10 @@ function ProductDetailContent({
             Sản phẩm cùng loại
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {NOODLE_PRODUCTS.slice(0, 5).map((p) => (
-              <div
+            {related?.filter((item) => item.id !== product.id).slice(0, 5).map((p) => (
+              <Link
                 key={p.id}
+                href={`/products/${encodeURIComponent(getProductSlug(p))}`}
                 className="bg-white rounded-xl p-3 border border-gray-100 hover:border-[#1b7dae]/40 hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div className="aspect-square w-full mb-2 flex items-center justify-center">
@@ -322,7 +326,7 @@ function ProductDetailContent({
                     {formatPrice(p.price)}
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

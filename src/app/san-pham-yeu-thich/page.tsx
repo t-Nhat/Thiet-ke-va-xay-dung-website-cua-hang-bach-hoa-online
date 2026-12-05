@@ -10,7 +10,8 @@ import { Navbar } from "@/components/bachhoanhungoc/Navbar";
 import { Footer } from "@/components/bachhoanhungoc/Footer";
 import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
-import { CATALOG_PRODUCTS, FLASH_SALE_PRODUCTS, NOODLE_PRODUCTS, Product } from "@/data/mockData";
+import { useProductList } from "@/hooks/useProductData";
+import { getProductSlug } from "@/types/product";
 
 export default function WishlistPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,14 +35,8 @@ function WishlistContent({
 }) {
   const { wishlist, toggleWishlist, addToCart } = useCart();
 
-  // Aggregate all products to look up
-  const allProducts: Product[] = [
-    ...FLASH_SALE_PRODUCTS,
-    ...NOODLE_PRODUCTS,
-    ...CATALOG_PRODUCTS,
-  ];
-
-  const favoriteProducts = allProducts.filter((p) => wishlist.includes(p.id));
+  const { data, error, loading } = useProductList("", wishlist.length > 0);
+  const favoriteProducts = (data ?? []).filter((product) => wishlist.includes(product.id));
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" })
@@ -77,7 +72,9 @@ function WishlistContent({
           </p>
         </div>
 
-        {favoriteProducts.length === 0 ? (
+        {loading || error ? (
+          <p role={error ? "alert" : "status"}>{error ?? "Đang tải sản phẩm yêu thích…"}</p>
+        ) : favoriteProducts.length === 0 ? (
           <div className="bg-[#fbfcfd] border border-gray-100 rounded-2xl p-12 text-center max-w-lg mx-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center mx-auto">
               <Heart className="w-8 h-8" />
@@ -121,9 +118,9 @@ function WishlistContent({
                 </div>
 
                 <div className="space-y-2 flex-1 flex flex-col justify-between">
-                  <h4 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
+                  <Link href={`/products/${encodeURIComponent(getProductSlug(p))}`} className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
                     {p.name}
-                  </h4>
+                  </Link>
                   <div className="text-sm font-bold text-[#df4c00]">
                     {formatPrice(p.price)}
                   </div>

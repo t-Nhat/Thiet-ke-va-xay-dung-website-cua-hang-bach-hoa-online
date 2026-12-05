@@ -3,6 +3,7 @@
 import React from "react";
 import { Phone, X, Trash2, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { getCartItemLineKey, getCartItemUnitPrice } from "@/types/cart";
 
 export function FloatingWidgets() {
   const { cart, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, totalPrice, totalItems } = useCart();
@@ -96,7 +97,7 @@ export function FloatingWidgets() {
                 ) : (
                   cart.map((item) => (
                     <div
-                      key={item.product.id}
+                      key={getCartItemLineKey(item)}
                       className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100"
                     >
                       <img
@@ -109,14 +110,15 @@ export function FloatingWidgets() {
                           {item.product.name}
                         </h4>
                         <div className="text-sm font-bold text-[#df4c00] mt-1">
-                          {formatPrice(item.product.price)}
+                          {item.unitLabel && <span>{item.unitLabel} · </span>}
+                          {formatPrice(getCartItemUnitPrice(item))}
                         </div>
 
                         {/* Quantity control */}
                         <div className="flex items-center gap-2 mt-2">
                           <button
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity - 1)
+                              updateQuantity(getCartItemLineKey(item), item.quantity - 1)
                             }
                             className="w-6 h-6 rounded border border-gray-300 flex items-center justify-center text-xs font-bold hover:bg-gray-200"
                           >
@@ -127,7 +129,7 @@ export function FloatingWidgets() {
                           </span>
                           <button
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity + 1)
+                              updateQuantity(getCartItemLineKey(item), item.quantity + 1)
                             }
                             className="w-6 h-6 rounded border border-gray-300 flex items-center justify-center text-xs font-bold hover:bg-gray-200"
                           >
@@ -137,7 +139,7 @@ export function FloatingWidgets() {
                       </div>
 
                       <button
-                        onClick={() => removeFromCart(item.product.id)}
+                        onClick={() => removeFromCart(getCartItemLineKey(item))}
                         className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
                         title="Xóa"
                       >

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Search as SearchIcon, ShoppingCart } from "lucide-react";
@@ -11,7 +11,8 @@ import { Navbar } from "@/components/bachhoanhungoc/Navbar";
 import { Footer } from "@/components/bachhoanhungoc/Footer";
 import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
-import { CATALOG_PRODUCTS, FLASH_SALE_PRODUCTS, NOODLE_PRODUCTS, Product } from "@/data/mockData";
+import { useProductList } from "@/hooks/useProductData";
+import { getProductSlug } from "@/types/product";
 
 export default function SearchPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -52,29 +53,16 @@ export default function SearchPage() {
 function SearchContent() {
   const searchParams = useSearchParams();
   const queryParam = searchParams.get("query") || searchParams.get("q") || "";
-  const [keyword, setKeyword] = useState(queryParam);
+  return <SearchResults key={queryParam} initialKeyword={queryParam} />;
+}
+
+function SearchResults({ initialKeyword }: { initialKeyword: string }) {
+  const [keyword, setKeyword] = useState(initialKeyword);
   const { addToCart } = useCart();
 
-  useEffect(() => {
-    setKeyword(queryParam);
-  }, [queryParam]);
-
-  const allProducts: Product[] = [
-    ...FLASH_SALE_PRODUCTS,
-    ...NOODLE_PRODUCTS,
-    ...CATALOG_PRODUCTS,
-  ];
-
-  // Filter distinct by id
-  const uniqueProducts = Array.from(
-    new Map(allProducts.map((item) => [item.id, item])).values()
-  );
-
-  const matchedProducts = keyword.trim()
-    ? uniqueProducts.filter((p) =>
-        p.name.toLowerCase().includes(keyword.trim().toLowerCase())
-      )
-    : uniqueProducts;
+  const query = new URLSearchParams({ q: keyword.trim() }).toString();
+  const { data, error, loading } = useProductList(query);
+  const matchedProducts = data ?? [];
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" })
@@ -114,7 +102,9 @@ function SearchContent() {
         </p>
       </div>
 
-      {matchedProducts.length === 0 ? (
+      {loading || error ? (
+        <p role={error ? "alert" : "status"}>{error ?? "Đang tìm sản phẩm…"}</p>
+      ) : matchedProducts.length === 0 ? (
         <div className="text-center py-16 bg-gray-50 rounded-2xl">
           <p className="text-gray-500 text-sm">
             Rất tiếc, không tìm thấy sản phẩm nào phù hợp với &quot;{keyword}&quot;.
@@ -139,9 +129,9 @@ function SearchContent() {
               </div>
 
               <div className="space-y-2 flex-1 flex flex-col justify-between">
-                <h4 className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
+                <Link href={`/products/${encodeURIComponent(getProductSlug(p))}`} className="text-xs sm:text-sm font-medium text-gray-800 line-clamp-2 hover:text-[#1b7dae] transition-colors leading-snug">
                   {p.name}
-                </h4>
+                </Link>
                 <div className="text-sm font-bold text-[#df4c00]">
                   {formatPrice(p.price)}
                 </div>

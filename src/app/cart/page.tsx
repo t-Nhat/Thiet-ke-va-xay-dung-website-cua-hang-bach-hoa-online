@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
-  CheckCircle2,
 } from "lucide-react";
 import { CartProvider, useCart } from "@/context/CartContext";
 import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
@@ -23,15 +22,16 @@ import { Navbar } from "@/components/bachhoanhungoc/Navbar";
 import { Footer } from "@/components/bachhoanhungoc/Footer";
 import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { getCartItemLineKey, getCartItemUnitPrice } from "@/types/cart";
+import { getProductSlug } from "@/types/product";
+import { useCartVoucher } from "@/hooks/useCartVoucher";
 
 function CartPageContent() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { cart, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
+  const { cart, removeFromCart, updateQuantity, totalPrice, totalItems, isHydrated, appliedVoucherCode, setAppliedVoucherCode } = useCart();
   const [voucherCode, setVoucherCode] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [voucherApplied, setVoucherApplied] = useState(false);
-  const [orderNote, setOrderNote] = useState("");
-  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const { voucher, error: voucherError, loading: voucherLoading, discount, shippingFee, total } =
+    useCartVoucher(cart, totalPrice, appliedVoucherCode);
 
   const formatPrice = (p: number) => {
     return new Intl.NumberFormat("vi-VN").format(p) + "₫";
@@ -39,25 +39,9 @@ function CartPageContent() {
 
   const handleApplyVoucher = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!voucherCode.trim()) return;
-
-    if (voucherCode.toUpperCase() === "NHUNGOC10") {
-      setDiscount(0.1);
-      setVoucherApplied(true);
-      alert("Đã áp dụng mã giảm giá 10%!");
-    } else if (voucherCode.toUpperCase() === "FREESHIP") {
-      alert("Đã áp dụng mã miễn phí vận chuyển!");
-      setVoucherApplied(true);
-    } else {
-      alert("Mã giảm giá không hợp lệ hoặc đã hết hạn!");
-    }
-  };
-
-  const finalTotal = totalPrice * (1 - discount);
-
-  const handleCheckout = () => {
-    if (cart.length === 0) return;
-    setCheckoutSuccess(true);
+    const code = voucherCode.trim();
+    if (code) setAppliedVoucherCode(code.toUpperCase());
+    setVoucherCode("");
   };
 
   return (
@@ -86,32 +70,8 @@ function CartPageContent() {
           </span>
         </h1>
 
-        {checkoutSuccess ? (
-          <div className="bg-white rounded-2xl p-8 sm:p-12 text-center border border-green-100 shadow-sm max-w-lg mx-auto">
-            <div className="w-16 h-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-10 h-10" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">
-              Đặt hàng thành công!
-            </h2>
-            <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-              Cảm ơn bạn đã mua sắm tại <strong>Bách Hóa Như Ngọc</strong>. Đơn hàng của bạn đang được tiếp nhận và xử lý. Nhân viên chúng tôi sẽ gọi điện xác nhận trong ít phút.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link
-                href="/collections/all"
-                className="px-6 py-2.5 bg-[#1b7dae] text-white rounded-xl font-bold text-sm hover:bg-[#145d82] transition-colors"
-              >
-                Tiếp tục mua hàng
-              </Link>
-              <Link
-                href="/"
-                className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-medium text-sm hover:bg-gray-200 transition-colors"
-              >
-                Về trang chủ
-              </Link>
-            </div>
-          </div>
+        {!isHydrated ? (
+          <p role="status">Đang tải giỏ hàng…</p>
         ) : cart.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 sm:p-16 text-center border border-gray-100 shadow-sm max-w-xl mx-auto">
             <div className="w-20 h-20 bg-blue-50 text-[#1b7dae] rounded-full flex items-center justify-center mx-auto mb-4">
@@ -148,13 +108,14 @@ function CartPageContent() {
                 <div className="divide-y divide-gray-100">
                   {cart.map((item) => (
                     <div
-                      key={item.product.id}
+                      key={getCartItemLineKey(item)}
                       className="p-4 sm:p-6 sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center flex flex-col gap-3"
                     >
                       {/* Product Info */}
                       <div className="sm:col-span-6 flex items-center gap-3">
                         <div className="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg overflow-hidden border border-gray-100 bg-[#f9f9f9]">
                           <Image
+                            unoptimized
                             src={item.product.image}
                             alt={item.product.name}
                             fill
@@ -164,11 +125,12 @@ function CartPageContent() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <Link
-                            href={`/products/${item.product.id}`}
+                            href={`/products/${encodeURIComponent(getProductSlug(item.product))}`}
                             className="font-medium text-xs sm:text-sm text-gray-800 hover:text-[#1b7dae] transition-colors line-clamp-2"
                           >
                             {item.product.name}
                           </Link>
+                          {item.unitLabel && <div className="text-xs text-gray-500">{item.unitLabel}</div>}
                           {item.product.category && (
                             <span className="text-[11px] text-gray-500 block mt-0.5">
                               {item.product.category}
@@ -176,7 +138,8 @@ function CartPageContent() {
                           )}
                           <button
                             type="button"
-                            onClick={() => removeFromCart(item.product.id)}
+                            aria-label={`Xóa ${item.product.name} ${item.unitLabel ?? ""}`.trim()}
+                            onClick={() => removeFromCart(getCartItemLineKey(item))}
                             className="inline-flex items-center gap-1 text-[11px] text-red-500 hover:text-red-700 mt-1 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -188,7 +151,7 @@ function CartPageContent() {
                       {/* Unit Price */}
                       <div className="sm:col-span-2 sm:text-center text-xs sm:text-sm font-semibold text-gray-800">
                         <span className="sm:hidden text-gray-500 font-normal">Đơn giá: </span>
-                        {formatPrice(item.product.price)}
+                        {formatPrice(getCartItemUnitPrice(item))}
                       </div>
 
                       {/* Quantity Selector */}
@@ -196,11 +159,11 @@ function CartPageContent() {
                         <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50">
                           <button
                             type="button"
+                            aria-label={`Giảm số lượng ${item.product.name} ${item.unitLabel ?? ""}`.trim()}
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity - 1)
+                              updateQuantity(getCartItemLineKey(item), item.quantity - 1)
                             }
                             className="p-1.5 sm:p-2 text-gray-600 hover:text-black cursor-pointer"
-                            aria-label="Giảm"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -209,11 +172,11 @@ function CartPageContent() {
                           </span>
                           <button
                             type="button"
+                            aria-label={`Tăng số lượng ${item.product.name} ${item.unitLabel ?? ""}`.trim()}
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity + 1)
+                              updateQuantity(getCartItemLineKey(item), item.quantity + 1)
                             }
                             className="p-1.5 sm:p-2 text-gray-600 hover:text-black cursor-pointer"
-                            aria-label="Tăng"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -223,25 +186,11 @@ function CartPageContent() {
                       {/* Total Line Price */}
                       <div className="sm:col-span-2 text-left sm:text-right text-xs sm:text-sm font-bold text-[#df4c00]">
                         <span className="sm:hidden text-gray-500 font-normal">Thành tiền: </span>
-                        {formatPrice(item.product.price * item.quantity)}
+                        {formatPrice(getCartItemUnitPrice(item) * item.quantity)}
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {/* Order Note */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-                <label className="block text-xs sm:text-sm font-bold text-gray-700 mb-2">
-                  Ghi chú cho đơn hàng (Tùy chọn)
-                </label>
-                <textarea
-                  rows={3}
-                  value={orderNote}
-                  onChange={(e) => setOrderNote(e.target.value)}
-                  placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi đến..."
-                  className="w-full p-3 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-hidden focus:border-[#1b7dae]"
-                />
               </div>
 
               {/* Continue Shopping Link */}
@@ -265,14 +214,16 @@ function CartPageContent() {
 
                 {/* Voucher input */}
                 <form onSubmit={handleApplyVoucher} className="mb-4">
-                  <label className="block text-xs font-medium text-gray-600 mb-1.5">
+                  <label htmlFor="cart-voucher" className="block text-xs font-medium text-gray-600 mb-1.5">
                     Mã ưu đãi / Khuyến mãi
                   </label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <input
                         type="text"
-                        placeholder="Nhập NHUNGOC10..."
+                        id="cart-voucher"
+                        maxLength={64}
+                        placeholder="Nhập mã ưu đãi"
                         value={voucherCode}
                         onChange={(e) => setVoucherCode(e.target.value)}
                         className="w-full pl-8 pr-3 py-2 text-xs uppercase rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#1b7dae]"
@@ -286,10 +237,15 @@ function CartPageContent() {
                       Áp dụng
                     </button>
                   </div>
-                  {voucherApplied && (
-                    <span className="text-[11px] text-green-600 mt-1 block">
-                      ✓ Đã áp dụng mã thành công!
-                    </span>
+                  {appliedVoucherCode && (
+                    <div className="flex justify-between gap-3 text-xs mt-2">
+                      <span role={voucherError || voucher?.valid === false ? "alert" : "status"}>
+                        {voucherLoading ? "Đang kiểm tra mã…" : voucherError ?? voucher?.message}
+                      </span>
+                      <button type="button" onClick={() => setAppliedVoucherCode(null)} className="underline">
+                        Bỏ mã {appliedVoucherCode}
+                      </button>
+                    </div>
                   )}
                 </form>
 
@@ -303,22 +259,22 @@ function CartPageContent() {
 
                   {discount > 0 && (
                     <div className="flex justify-between text-green-600">
-                      <span>Giảm giá (10%):</span>
+                      <span>Giảm giá:</span>
                       <span className="font-semibold">
-                        -{formatPrice(totalPrice * discount)}
+                        -{formatPrice(discount)}
                       </span>
                     </div>
                   )}
 
                   <div className="flex justify-between">
                     <span>Phí vận chuyển:</span>
-                    <span className="text-gray-500 italic">Tính khi thanh toán</span>
+                    <span>{formatPrice(shippingFee)}</span>
                   </div>
 
                   <div className="flex justify-between border-t border-gray-100 pt-3 text-sm sm:text-base font-bold text-gray-900">
                     <span>Tổng thanh toán:</span>
                     <span className="text-[#df4c00] text-lg sm:text-xl">
-                      {formatPrice(finalTotal)}
+                      {formatPrice(total)}
                     </span>
                   </div>
                   <p className="text-[11px] text-gray-400 text-right">
@@ -326,13 +282,12 @@ function CartPageContent() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleCheckout}
+                <Link
+                  href="/checkout"
                   className="w-full mt-5 py-3.5 bg-[#df4c00] hover:bg-[#b83e00] text-white font-bold rounded-xl text-sm transition-colors shadow-md cursor-pointer flex items-center justify-center gap-2"
                 >
                   TIẾN HÀNH ĐẶT HÀNG
-                </button>
+                </Link>
               </div>
 
               {/* Trust Badges */}

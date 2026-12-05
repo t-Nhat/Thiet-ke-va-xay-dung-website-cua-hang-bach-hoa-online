@@ -13,6 +13,7 @@ import { HeroSlider } from "@/components/bachhoanhungoc/HeroSlider";
 import { HomeVoucherSection } from "@/components/bachhoanhungoc/HomeVoucherSection";
 import { FlashSaleSection } from "@/components/bachhoanhungoc/FlashSaleSection";
 import { FeaturePromoBanners } from "@/components/bachhoanhungoc/FeaturePromoBanners";
+import { CategoryBlocks } from "@/components/bachhoanhungoc/CategoryBlocks";
 import { ProductTabsSection } from "@/components/bachhoanhungoc/ProductTabsSection";
 import { FeaturedBrands } from "@/components/bachhoanhungoc/FeaturedBrands";
 import { NoodleSection } from "@/components/bachhoanhungoc/NoodleSection";
@@ -120,25 +121,28 @@ export default function Home() {
             </div>
           </section>
 
-          {/* 3. Voucher Section on Homepage (API driven + PostgreSQL) */}
-          <HomeVoucherSection vouchers={activeVouchers} />
-
-          {/* 4. Flash Sale Section (API driven) */}
-          <FlashSaleSection products={homepageData?.flashSaleProducts} />
-
-          {/* 5. Feature Promo Banners (API driven) */}
+          {/* 3. Feature Promo Banners (API driven) */}
           <FeaturePromoBanners banners={homepageData?.promoBanners} />
 
-          {/* 6. Product Tabs Section (API driven) */}
+          {/* 4. Category Blocks (API driven) */}
+          <CategoryBlocks blocks={homepageData?.categoryBlocks} />
+
+          {/* 5. Voucher Section on Homepage (API driven + PostgreSQL) */}
+          <HomeVoucherSection vouchers={activeVouchers} />
+
+          {/* 6. Flash Sale Section (API driven) */}
+          <FlashSaleSection products={homepageData?.flashSaleProducts} />
+
+          {/* 7. Product Tabs Section (API driven) */}
           <ProductTabsSection
             tabs={homepageData?.productTabs}
             banner={homepageData?.productTabsBanner}
           />
 
-          {/* 7. Featured Brands (API driven) */}
+          {/* 8. Featured Brands (API driven) */}
           <FeaturedBrands brands={homepageData?.brands} />
 
-          {/* 8. Noodle Section (API driven) */}
+          {/* 9. Noodle Section (API driven) */}
           <NoodleSection
             products={homepageData?.noodleProducts}
             banner={homepageData?.noodleBanner}

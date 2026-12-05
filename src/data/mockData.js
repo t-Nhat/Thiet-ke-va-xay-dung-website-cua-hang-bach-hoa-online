@@ -106,7 +106,7 @@ export const MEGA_MENU_CATEGORIES = [
 export const CATEGORY_CARDS = [
     {
         title: "Gia vị tổng hợp",
-        bgImage: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/wolf_cate_product_img_1.jpg?1724383668661",
+        bgImage: "/images/cate-1.jpg",
         href: "/gia-vi",
         subcategories: [
             { name: "Dầu ăn", href: "/dau-an" },
@@ -118,7 +118,7 @@ export const CATEGORY_CARDS = [
     },
     {
         title: "Sữa các loại",
-        bgImage: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/wolf_cate_product_img_2.jpg?1724383668661",
+        bgImage: "/images/cate-2.jpg",
         href: "/sua-cac-loai",
         subcategories: [
             { name: "Sữa tươi", href: "/sua-tuoi" },
@@ -130,7 +130,7 @@ export const CATEGORY_CARDS = [
     },
     {
         title: "Bánh kẹo các loại",
-        bgImage: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/wolf_cate_product_img_3.jpg?1724383668661",
+        bgImage: "/images/cate-3.jpg",
         href: "/banh-keo-cac-loai",
         subcategories: [
             { name: "Snack các loại", href: "/snack-cac-loai" },
@@ -142,7 +142,7 @@ export const CATEGORY_CARDS = [
     },
     {
         title: "Đồ uống các loại",
-        bgImage: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/wolf_cate_product_img_4.jpg?1724383668661",
+        bgImage: "/images/cate-4.jpg",
         href: "/do-uong-cac-loai",
         subcategories: [
             { name: "Bia các loại", href: "/bia-cac-loai" },

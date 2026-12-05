@@ -83,15 +83,13 @@ export async function GET() {
       {
         id: "banner-1",
         title: "Ưu đãi thực phẩm thiết yếu - Săn sale đón lễ",
-        image:
-          "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_1.jpg?1724383668661",
+        image: "/images/feature-banner-1.jpg",
         href: "/collections/all?flashSale=true",
       },
       {
         id: "banner-2",
         title: "Giao siêu tốc 2H - Hàng chính hãng date mới",
-        image:
-          "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/feature_banner_2.jpg?1724383668661",
+        image: "/images/feature-banner-2.jpg",
         href: "/collections/all",
       },
     ];

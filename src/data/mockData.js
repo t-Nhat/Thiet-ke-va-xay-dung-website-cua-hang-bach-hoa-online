@@ -1,13 +1,13 @@
 export const SLIDER_IMAGES = [
     {
         id: 1,
-        image: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/slider_1.jpg?1724383668661",
+        image: "/images/hero-banner-1.jpg",
         title: "Khuyến Mãi Cửa Hàng Bách Hóa Online",
         href: "/collections/all",
     },
     {
         id: 2,
-        image: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/slider_2.jpg?1724383668661",
+        image: "/images/hero-banner-2.jpg",
         title: "Sản Phẩm Chất Lượng Giá Tốt",
         href: "/collections/all",
     },

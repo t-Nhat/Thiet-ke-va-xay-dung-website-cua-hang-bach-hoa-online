@@ -9,8 +9,7 @@ const FALLBACK_SLIDES = [
     title: "Cửa Hàng Bách Hóa Online - Siêu Thị Tạp Hóa Tiện Lợi",
     subtitle:
       "Thực phẩm khô, mì ăn liền, dầu ăn, gạo sạch, sữa và gia vị thiết yếu. Date mới 100%, giao nhanh tận cửa trong 2 giờ.",
-    image:
-      "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/slider_1.jpg?1724383668661",
+    image: "/images/hero-banner-1.jpg",
     buttonText: "MUA SẮM NGAY",
     href: "/collections/all",
     badge: "Giá Bình Ổn - Tích Điểm CRM",
@@ -76,7 +75,7 @@ export function HeroSlider({ slides }) {
                   alt={slide.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
               </div>
             ))}
 

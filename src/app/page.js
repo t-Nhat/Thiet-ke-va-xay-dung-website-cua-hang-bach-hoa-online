@@ -14,6 +14,7 @@ import { HomeVoucherSection } from "@/components/bachhoanhungoc/HomeVoucherSecti
 import { FlashSaleSection } from "@/components/bachhoanhungoc/FlashSaleSection";
 import { FeaturePromoBanners } from "@/components/bachhoanhungoc/FeaturePromoBanners";
 import { ProductTabsSection } from "@/components/bachhoanhungoc/ProductTabsSection";
+import { FeaturedBrands } from "@/components/bachhoanhungoc/FeaturedBrands";
 import { NoodleSection } from "@/components/bachhoanhungoc/NoodleSection";
 import { HomeReviewsSection } from "@/components/reviews/HomeReviewsSection";
 import { ProductCard } from "@/components/grocery/ProductCard";
@@ -133,6 +134,9 @@ export default function Home() {
             tabs={homepageData?.productTabs}
             banner={homepageData?.productTabsBanner}
           />
+
+          {/* 7. Featured Brands (API driven) */}
+          <FeaturedBrands brands={homepageData?.brands} />
 
           {/* 8. Noodle Section (API driven) */}
           <NoodleSection

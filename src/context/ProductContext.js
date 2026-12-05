@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { DEFAULT_GROCERY_PRODUCTS } from "@/data/groceryData";
+import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
 
 const ProductContext = createContext(undefined);
 
@@ -29,9 +29,10 @@ export function ProductProvider({ children }) {
       if (res.ok) {
         const json = await res.json();
         if (json.source === "mongodb" && Array.isArray(json.data) && json.data.length > 0) {
-          setProducts(json.data);
+          const sanitized = sanitizeProductsList(json.data);
+          setProducts(sanitized);
           try {
-            localStorage.setItem("bachhoanhungoc_products", JSON.stringify(json.data));
+            localStorage.setItem("bachhoanhungoc_products", JSON.stringify(sanitized));
           } catch (e) {}
           return;
         }
@@ -48,7 +49,9 @@ export function ProductProvider({ children }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setProducts(parsed);
+          const sanitized = sanitizeProductsList(parsed);
+          setProducts(sanitized);
+          localStorage.setItem("bachhoanhungoc_products", JSON.stringify(sanitized));
           return;
         }
       }
@@ -65,7 +68,7 @@ export function ProductProvider({ children }) {
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(parsed);
+            setProducts(sanitizeProductsList(parsed));
           }
         }
       } catch (e) {}

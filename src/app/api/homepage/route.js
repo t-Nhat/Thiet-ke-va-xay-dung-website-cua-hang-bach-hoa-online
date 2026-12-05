@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
-import { DEFAULT_GROCERY_PRODUCTS } from "@/data/groceryData";
+import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
 import { BRANDS, CATEGORY_CARDS, SLIDER_IMAGES, NOODLE_PRODUCTS } from "@/data/mockData";
 import { listVouchersRepo, listReviewsRepo } from "@/lib/dataStore";
 
@@ -13,7 +13,7 @@ async function loadProducts() {
       await connectToDatabase();
       const docs = await Product.find().sort({ createdAt: -1 });
       if (docs.length > 0) {
-        return docs.map((p) => ({ id: p._id.toString(), ...p.toObject() }));
+        return sanitizeProductsList(docs.map((p) => ({ id: p._id.toString(), ...p.toObject() })));
       }
     } catch (e) {
       console.warn("Homepage loadProducts fallback:", e.message);

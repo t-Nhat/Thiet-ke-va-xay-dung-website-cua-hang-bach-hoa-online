@@ -34,7 +34,7 @@ const PRESET_GROCERY_IMAGES = [
   },
   {
     label: "Dầu Ăn Simply 1L",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzrcc0vppvm578-1727936481482.jpg?v=1727936488937",
+    url: "/images/products/dau-an-simply-1l.jpg",
   },
   {
     label: "Gạo Thơm ST25 A An 5Kg",
@@ -42,11 +42,11 @@ const PRESET_GROCERY_IMAGES = [
   },
   {
     label: "Sữa Lúa Mạch Milo 400g",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzbkynehyahte6-1724564167899.jpg?v=1726909449597",
+    url: "/images/products/milo-activego-400g.jpg",
   },
   {
     label: "Nước Mắm Nam Ngư 900ml",
-    url: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-m05fho037jwvd6-1727936358419.jpg?v=1727936366730",
+    url: "/images/products/nuoc-mam-nam-ngu-900ml.jpg",
   },
   {
     label: "Mì Ly Modern Lẩu Thái 67g",

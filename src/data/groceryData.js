@@ -55,7 +55,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 62000,
     originalPrice: 68000,
     discountPercent: 9,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzrcc0vppvm578-1727936481482.jpg?v=1727936488937",
+    image: "/images/products/dau-an-simply-1l.jpg",
     category: "Dầu ăn, nước chấm, gia vị",
     unit: "Chai 1L",
     stock: 120,
@@ -105,7 +105,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 76000,
     originalPrice: 85000,
     discountPercent: 11,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzbkynehyahte6-1724564167899.jpg?v=1726909449597",
+    image: "/images/products/milo-activego-400g.jpg",
     category: "Sữa uống các loại",
     unit: "Hộp 400g",
     stock: 95,
@@ -129,7 +129,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 32000,
     originalPrice: 36000,
     discountPercent: 11,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-m05fho037jwvd6-1727936358419.jpg?v=1727936366730",
+    image: "/images/products/nuoc-mam-nam-ngu-900ml.jpg",
     category: "Dầu ăn, nước chấm, gia vị",
     unit: "Chai 900ml",
     stock: 140,
@@ -177,7 +177,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 455000,
     originalPrice: 495000,
     discountPercent: 8,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxw6h0n0jp3vcd-1724566457713.jpg?v=1726905805760",
+    image: "/images/products/banh-afc-thung.jpg",
     category: "Bánh kẹo các loại",
     unit: "Thùng 16 hộp",
     stock: 45,
@@ -201,7 +201,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 24000,
     originalPrice: 28000,
     discountPercent: 14,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxz95r09vheh35-1724566469384.jpg?v=1726905782583",
+    image: "/images/products/banh-oreo-pie-112g.jpg",
     category: "Bánh kẹo các loại",
     unit: "Hộp 112g",
     stock: 130,
@@ -225,7 +225,7 @@ export const DEFAULT_GROCERY_PRODUCTS = [
     price: 6000,
     originalPrice: 7000,
     discountPercent: 14,
-    image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-ltrx1dpbux3hab-1724565244155.jpg?v=1726909349373",
+    image: "/images/products/lavie-500ml.jpg",
     category: "Đồ uống các loại",
     unit: "Chai 500ml",
     stock: 300,
@@ -466,3 +466,55 @@ export const INITIAL_GROCERY_ORDERS = [
     ],
   },
 ];
+
+const LEGACY_PRODUCT_IMAGE_RULES = [
+  { key: "lzbkynehyahte6", image: "/images/products/milo-activego-400g.jpg" },
+  { key: "lxw6h0n0jp3vcd", image: "/images/products/banh-afc-thung.jpg" },
+  { key: "lxz95r09vheh35", image: "/images/products/banh-oreo-pie-112g.jpg" },
+  { key: "ltrx1dpbux3hab", image: "/images/products/lavie-500ml.jpg" },
+  { key: "ly3yh4lldtw003", image: "/images/products/combo-hao-hao-ly.jpg" },
+  { key: "lz240emz8gwx83", image: "/images/products/sua-tam-dove-500g.jpg" },
+  { key: "m0a0xtg1cqrz35", image: "/images/products/rong-bien-60g.jpg" },
+  { key: "m0fmoq6td2b1eb", image: "/images/products/mi-xao-gion-490g.jpg" },
+  { key: "m0l9rsty0rn1b9", image: "/images/products/banh-superstar-192g.jpg" },
+  { key: "m0omctaybte7a5", image: "/images/products/mi-cung-dinh-ly.jpg" },
+];
+
+export function resolveCleanProductImage(imageUrl, productName = "", productSlug = "") {
+  if (!imageUrl || typeof imageUrl !== "string") return imageUrl;
+  const lowName = String(productName || "").toLowerCase();
+  const lowSlug = String(productSlug || "").toLowerCase();
+
+  if (imageUrl.includes("lzrcc0vppvm578")) {
+    if (lowSlug.includes("simply") || lowName.includes("simply") || lowName.includes("dầu ăn")) {
+      return "/images/products/dau-an-simply-1l.jpg";
+    }
+    return "/images/products/giam-gao-lisa-400ml.jpg";
+  }
+
+  if (imageUrl.includes("m05fho037jwvd6")) {
+    if (lowSlug.includes("nam-ngu") || lowName.includes("nam ngư") || lowName.includes("nước mắm")) {
+      return "/images/products/nuoc-mam-nam-ngu-900ml.jpg";
+    }
+    return "/images/products/mi-tan-binh-1kg.jpg";
+  }
+
+  for (const rule of LEGACY_PRODUCT_IMAGE_RULES) {
+    if (imageUrl.includes(rule.key)) {
+      return rule.image;
+    }
+  }
+  return imageUrl;
+}
+
+export function sanitizeProductImage(product) {
+  if (!product || typeof product !== "object") return product;
+  const cleanImage = resolveCleanProductImage(product.image, product.name, product.slug);
+  if (cleanImage === product.image) return product;
+  return { ...product, image: cleanImage };
+}
+
+export function sanitizeProductsList(list) {
+  if (!Array.isArray(list)) return list;
+  return list.map(sanitizeProductImage);
+}

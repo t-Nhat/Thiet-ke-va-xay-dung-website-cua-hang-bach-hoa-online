@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import { sanitizeProductImage } from "@/data/groceryData";
 
 const CartContext = createContext(undefined);
 
@@ -15,7 +16,9 @@ export function CartProvider({ children }) {
       const savedCart = localStorage.getItem("cart_items");
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
-        if (Array.isArray(parsed)) setCart(parsed);
+        if (Array.isArray(parsed)) {
+          setCart(parsed.map((item) => ({ ...item, product: sanitizeProductImage(item.product) })));
+        }
       }
       const savedWishlist = localStorage.getItem("wishlist_items");
       if (savedWishlist) {

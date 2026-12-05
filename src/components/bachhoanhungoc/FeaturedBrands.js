@@ -43,7 +43,7 @@ export function FeaturedBrands({ brands }) {
             <Link href="/collections/all" className="block h-full group relative overflow-hidden">
               <img
                 src="https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/wolf_brand_image.jpg?1724383668661"
-                alt="Thương hiệu nổi bật Bách Hóa Như Ngọc"
+                alt="Thương hiệu nổi bật Cửa Hàng Bách Hóa Online"
                 className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
               />
             </Link>

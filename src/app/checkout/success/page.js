@@ -57,7 +57,7 @@ function SuccessContent() {
           Cảm Ơn Quý Khách Đã Mua Sắm!
         </h1>
         <p className="text-xs sm:text-sm text-gray-600 max-w-lg mx-auto mb-6 leading-relaxed">
-          Đơn hàng đã được lưu vào hệ thống và tự động trừ số lượng tồn kho. Đội ngũ Bách Hóa Như Ngọc đang chuẩn bị soạn hàng giao siêu tốc.
+          Đơn hàng đã được lưu vào hệ thống và tự động trừ số lượng tồn kho. Đội ngũ Cửa Hàng Bách Hóa Online đang chuẩn bị soạn hàng giao siêu tốc.
         </p>
 
         {/* Order Details Card */}
@@ -170,11 +170,11 @@ function SuccessContent() {
         {showEmailPreview && order && (
           <div className="mb-6 text-left bg-gray-50 border border-gray-200 rounded-2xl p-4 text-xs space-y-2">
             <div className="flex items-center justify-between border-b border-gray-200 pb-2 text-[11px] text-gray-500">
-              <span><strong>Từ:</strong> no-reply@bachhoanhungoc.com</span>
+              <span><strong>Từ:</strong> no-reply@bachhoaonline.vn</span>
               <span><strong>Tiêu đề:</strong> Xác nhận đơn hàng #{orderCode}</span>
             </div>
             <p className="text-gray-700 leading-relaxed">
-              Xin chào <strong>{order.recipientInfo?.recipientName}</strong>, Bách Hóa Như Ngọc đã nhận được đơn hàng <strong>#{orderCode}</strong> ({order.items?.length || 0} sản phẩm) với tổng giá trị <strong>{formatPrice(order.total)}</strong>.
+              Xin chào <strong>{order.recipientInfo?.recipientName}</strong>, Cửa Hàng Bách Hóa Online đã nhận được đơn hàng <strong>#{orderCode}</strong> ({order.items?.length || 0} sản phẩm) với tổng giá trị <strong>{formatPrice(order.total)}</strong>.
             </p>
             {order.paymentResponseMessage && (
               <p className="text-emerald-700 text-[11px] font-semibold flex items-center gap-1">

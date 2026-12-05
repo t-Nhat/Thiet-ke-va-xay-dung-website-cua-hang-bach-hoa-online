@@ -373,7 +373,7 @@ export function AdminVouchersTab() {
                   <input
                     type="text"
                     required
-                    placeholder="VD: NHUNGOC20"
+                    placeholder="VD: BACHHOA20"
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     className="w-full px-3.5 py-2 rounded-xl border border-gray-200 font-mono font-bold uppercase focus:outline-hidden focus:border-[#1b7dae]"

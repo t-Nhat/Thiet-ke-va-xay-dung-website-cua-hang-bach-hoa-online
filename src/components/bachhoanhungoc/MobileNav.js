@@ -77,7 +77,7 @@ export function MobileNav({ isMobileMenuOpen, setIsMobileMenuOpen }) {
             <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-blue-50/70">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🛒</span>
-                <span className="font-extrabold text-sm text-gray-900">Bách Hóa Như Ngọc</span>
+                <span className="font-extrabold text-sm text-gray-900">Cửa Hàng Bách Hóa Online</span>
               </div>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}

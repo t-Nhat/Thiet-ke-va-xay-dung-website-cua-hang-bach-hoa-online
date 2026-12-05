@@ -17,7 +17,7 @@ export function TopHeader() {
         <div className="flex items-center space-x-4">
           <span className="flex items-center gap-1.5 font-medium text-white">
             <Truck className="w-3.5 h-3.5 text-amber-300" />
-            Bách Hóa Như Ngọc - Giao hàng tạp hóa siêu tốc 2H tại TP. Mỹ Tho & các khu vực lân cận
+            Cửa Hàng Bách Hóa Online - Giao hàng tạp hóa siêu tốc 2H tại TP. Mỹ Tho & các khu vực lân cận
           </span>
           <span className="text-white/40">|</span>
           <span className="flex items-center gap-1 text-white/90">

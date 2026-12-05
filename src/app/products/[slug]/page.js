@@ -219,7 +219,7 @@ function ProductDetailContent() {
                 {/* Description snippet */}
                 <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                   {product.description ||
-                    "Sản phẩm chính hãng chất lượng cao, bao bì đóng gói bảo đảm tiêu chuẩn vệ sinh an toàn thực phẩm, được cung cấp trực tiếp bởi Bách Hóa Như Ngọc."}
+                    "Sản phẩm chính hãng chất lượng cao, bao bì đóng gói bảo đảm tiêu chuẩn vệ sinh an toàn thực phẩm, được cung cấp trực tiếp bởi Cửa Hàng Bách Hóa Online."}
                 </p>
 
                 {/* Quantity selector */}

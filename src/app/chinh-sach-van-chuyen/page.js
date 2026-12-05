@@ -36,7 +36,7 @@ export default function ChinhSachVanChuyenPage() {
                 CHÍNH SÁCH VẬN CHUYỂN & GIAO NHẬN
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Quy định phạm vi giao nhận, biểu phí và thời gian giao hàng tại Bách Hóa Như Ngọc
+                Quy định phạm vi giao nhận, biểu phí và thời gian giao hàng tại Cửa Hàng Bách Hóa Online
               </p>
             </div>
 
@@ -74,7 +74,7 @@ export default function ChinhSachVanChuyenPage() {
                 1. Quy trình giao nhận hàng hóa
               </h2>
               <p>
-                Sau khi khách hàng đặt hàng thành công qua website, app hoặc điện thoại hotline, nhân viên chăm sóc khách hàng của Bách Hóa Như Ngọc sẽ liên hệ xác nhận đơn hàng, số lượng và địa chỉ cụ thể.
+                Sau khi khách hàng đặt hàng thành công qua website, app hoặc điện thoại hotline, nhân viên chăm sóc khách hàng của Cửa Hàng Bách Hóa Online sẽ liên hệ xác nhận đơn hàng, số lượng và địa chỉ cụ thể.
               </p>
               <p>
                 Đơn hàng sau đó được đóng gói kỹ càng tại kho tổng số 5/4C Lê Thị Hồng Gấm, Phường 6, TP. Mỹ Tho và giao cho đội ngũ nhân viên giao hàng trực tiếp mang đến tận nhà quý khách.

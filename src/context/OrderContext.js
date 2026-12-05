@@ -16,7 +16,7 @@ function generateStatusHistory(currentStatus, customTime) {
     {
       status: "pending",
       title: "Đơn hàng đã được tiếp nhận",
-      description: "Hệ thống Bách Hóa Như Ngọc đã ghi nhận đơn đặt hàng của bạn.",
+      description: "Hệ thống Cửa Hàng Bách Hóa Online đã ghi nhận đơn đặt hàng của bạn.",
     },
     {
       status: "preparing",
@@ -45,7 +45,7 @@ function generateStatusHistory(currentStatus, customTime) {
       {
         status: "pending",
         title: "Đơn hàng đã được tiếp nhận",
-        description: "Hệ thống Bách Hóa Như Ngọc đã ghi nhận đơn đặt hàng của bạn.",
+        description: "Hệ thống Cửa Hàng Bách Hóa Online đã ghi nhận đơn đặt hàng của bạn.",
         time: timeNow,
         completed: true,
         current: false,

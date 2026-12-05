@@ -2,7 +2,7 @@ export const SLIDER_IMAGES = [
     {
         id: 1,
         image: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/slider_1.jpg?1724383668661",
-        title: "Khuyến Mãi Bách Hóa Như Ngọc",
+        title: "Khuyến Mãi Cửa Hàng Bách Hóa Online",
         href: "/collections/all",
     },
     {
@@ -326,7 +326,7 @@ export const CATALOG_PRODUCTS = [
     },
     {
         id: "cat-7",
-        name: "Thức Uống Lúa Mạch Milo ActiveGo Nestle Hủ 400g - Bách Hóa Tổng Hợp Như Ngọc",
+        name: "Thức Uống Lúa Mạch Milo ActiveGo Nestle Hủ 400g - Cửa Hàng Bách Hóa Online",
         price: 76000,
         image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lzbkynehyahte6-1724564167899.jpg?v=1726909449597",
         category: "Sữa uống các loại",
@@ -340,28 +340,28 @@ export const CATALOG_PRODUCTS = [
     },
     {
         id: "cat-9",
-        name: "Sữa Tắm Dưỡng Thể Dove Dưỡng Ẩm Chuyển Sâu Chai Vòi 500g - Bách Hóa Tổng Hợp Như Ngọc",
+        name: "Sữa Tắm Dưỡng Thể Dove Dưỡng Ẩm Chuyển Sâu Chai Vòi 500g - Cửa Hàng Bách Hóa Online",
         price: 141000,
         image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lz240emz8gwx83-1724566367182.jpg?v=1726906025793",
         category: "Chăm sóc cá nhân",
     },
     {
         id: "cat-10",
-        name: "Combo 6 Ly - Mì Hảo Hảo Ly 67g - Bách Hóa Tổng Hợp Như Ngọc",
+        name: "Combo 6 Ly - Mì Hảo Hảo Ly 67g - Cửa Hàng Bách Hóa Online",
         price: 77000,
         image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-ly3yh4lldtw003-1724566427444.jpg?v=1726905885600",
         category: "Mì, cháo, phở, bún ăn liền",
     },
     {
         id: "cat-11",
-        name: "THÙNG 16 HỘP Bánh Quy AFC 172g Các Vị - Bách Hóa Tổng Hợp Như Ngọc",
+        name: "THÙNG 16 HỘP Bánh Quy AFC 172g Các Vị - Cửa Hàng Bách Hóa Online",
         price: 455000,
         image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxw6h0n0jp3vcd-1724566457713.jpg?v=1726905805760",
         category: "Bánh kẹo các loại",
     },
     {
         id: "cat-12",
-        name: "Bánh Oreo Socola Pie Hộp 112g - Bách Hóa Tổng Hợp Như Ngọc",
+        name: "Bánh Oreo Socola Pie Hộp 112g - Cửa Hàng Bách Hóa Online",
         price: 24000,
         image: "https://bizweb.dktcdn.net/thumb/large/100/468/279/products/vn-11134207-7r98o-lxz95r09vheh35-1724566469384.jpg?v=1726905782583",
         category: "Bánh kẹo các loại",

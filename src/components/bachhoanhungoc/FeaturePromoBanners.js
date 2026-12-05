@@ -55,7 +55,7 @@ export function FeaturePromoBanners({ banners }) {
             >
               <img
                 src={b.image}
-                alt={b.title || `Bách Hóa Như Ngọc Khuyến Mãi ${idx + 1}`}
+                alt={b.title || `Cửa Hàng Bách Hóa Online Khuyến Mãi ${idx + 1}`}
                 className="w-full h-auto object-cover group-hover:scale-102 transition-transform duration-300"
               />
             </Link>

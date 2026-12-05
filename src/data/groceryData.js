@@ -353,7 +353,7 @@ export const INITIAL_GROCERY_ORDERS = [
         status: "pending",
         title: "Đơn hàng đã được tiếp nhận",
         time: "10:15 - 18/10/2026",
-        description: "Hệ thống Bách Hóa Như Ngọc đã ghi nhận đơn đặt hàng của bạn.",
+        description: "Hệ thống Cửa Hàng Bách Hóa Online đã ghi nhận đơn đặt hàng của bạn.",
         completed: true,
         current: false,
       },

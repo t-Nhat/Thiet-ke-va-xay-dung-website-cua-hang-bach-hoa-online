@@ -49,7 +49,7 @@ export default function LienHePage() {
               Liên hệ với chúng tôi
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Bách Hóa Tổng Hợp Như Ngọc luôn sẵn sàng lắng nghe và phục vụ quý khách
+              Cửa Hàng Bách Hóa Online luôn sẵn sàng lắng nghe và phục vụ quý khách
             </p>
           </div>
 
@@ -95,8 +95,8 @@ export default function LienHePage() {
                     <div>
                       <strong>Email:</strong>
                       <p className="mt-0.5">
-                        <a href="mailto:bhnhungoctg@gmail.com" className="text-gray-600 hover:text-[#1b7dae]">
-                          bhnhungoctg@gmail.com
+                        <a href="mailto:contact@bachhoaonline.vn" className="text-gray-600 hover:text-[#1b7dae]">
+                          contact@bachhoaonline.vn
                         </a>
                       </p>
                     </div>
@@ -119,7 +119,7 @@ export default function LienHePage() {
               {/* Contact Form */}
               <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs">
                 <h3 className="font-bold text-lg text-gray-900 mb-4">
-                  Gửi tin nhắn cho Như Ngọc
+                  Gửi tin nhắn cho chúng tôi
                 </h3>
 
                 {submitted ? (<div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2.5 text-sm">
@@ -167,7 +167,7 @@ export default function LienHePage() {
 
             {/* Google Maps Embed */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden h-[540px]">
-              <iframe title="Bản đồ Bách Hóa Tổng Hợp Như Ngọc" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7849.737248227801!2d106.3441248735846!3d10.352388224650374!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x310aaff4d89d240b%3A0x7232dfc6b97a94e8!2zQ8O0bmcgVHkgVG5oaCBCw6FjaCBIw7NhIFThu5VuZyBI4bujcCBOaMawIE5n4buNYw!5e0!3m2!1svi!2s!4v1666319315882!5m2!1svi!2s" width="100%" height="100%" style={{ border: 0 }} allowFullScreen={false} loading="lazy" referrerPolicy="no-referrer-when-downgrade"/>
+              <iframe title="Bản đồ Cửa Hàng Bách Hóa Online" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7849.737248227801!2d106.3441248735846!3d10.352388224650374!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x310aaff4d89d240b%3A0x7232dfc6b97a94e8!2zQ8O0bmcgVHkgVG5oaCBCw6FjaCBIw7NhIFThu5VuZyBI4bujcCBOaMawIE5n4buNYw!5e0!3m2!1svi!2s!4v1666319315882!5m2!1svi!2s" width="100%" height="100%" style={{ border: 0 }} allowFullScreen={false} loading="lazy" referrerPolicy="no-referrer-when-downgrade"/>
             </div>
           </div>
         </main>

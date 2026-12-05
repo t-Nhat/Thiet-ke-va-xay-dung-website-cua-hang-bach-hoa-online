@@ -58,7 +58,7 @@ export async function GET() {
     const heroSlides = [
       {
         id: 1,
-        title: "Bách Hóa Như Ngọc - Siêu Thị Tạp Hóa Online Tiện Lợi",
+        title: "Cửa Hàng Bách Hóa Online - Siêu Thị Tạp Hóa Tiện Lợi",
         subtitle:
           "Thực phẩm khô, mì ăn liền, dầu ăn, gạo sạch, sữa và gia vị thiết yếu. Date mới 100%, giao nhanh tận cửa trong 2 giờ.",
         image: SLIDER_IMAGES[0]?.image,
@@ -149,7 +149,7 @@ export async function GET() {
     }));
     const noodleProducts = [...dbNoodles, ...noodleExtras].slice(0, 9);
 
-    // 7. Product Tabs Section (real grocery categories from Bách Hóa Như Ngọc)
+    // 7. Product Tabs Section (real grocery categories from Cửa Hàng Bách Hóa Online)
     const productTabs = [
       {
         id: "all",

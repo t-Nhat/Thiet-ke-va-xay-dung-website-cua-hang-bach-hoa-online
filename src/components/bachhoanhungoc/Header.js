@@ -66,13 +66,13 @@ export function Header({ onToggleMobileMenu }) {
 
           {/* Logo */}
           <div className="shrink-0">
-            <Link href="/" title="Bách Hóa Như Ngọc" className="flex items-center gap-2.5 group">
+            <Link href="/" title="Cửa Hàng Bách Hóa Online" className="flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1b7dae] to-[#0284c7] text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
                 🛒
               </div>
               <div className="leading-tight">
                 <span className="block text-lg sm:text-xl font-extrabold tracking-tight text-gray-900 group-hover:text-[#1b7dae] transition-colors">
-                  BÁCH HÓA <span className="text-[#1b7dae]">NHƯ NGỌC</span>
+                  CỬA HÀNG <span className="text-[#1b7dae]">BÁCH HÓA ONLINE</span>
                 </span>
                 <span className="text-[10px] text-gray-500 font-semibold tracking-wider uppercase block">
                   Tạp Hóa Online - Giá Tốt Mỗi Ngày
@@ -232,7 +232,7 @@ export function Header({ onToggleMobileMenu }) {
                   ) : (
                     <div className="p-3 text-xs space-y-2">
                       <div className="font-bold text-gray-900 pb-1 border-b border-gray-100">
-                        Đăng nhập Bách Hóa Như Ngọc
+                        Đăng nhập Cửa Hàng Bách Hóa Online
                       </div>
                       <Link
                         href="/account"

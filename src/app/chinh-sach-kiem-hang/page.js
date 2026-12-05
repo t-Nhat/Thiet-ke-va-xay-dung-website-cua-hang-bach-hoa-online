@@ -36,12 +36,12 @@ export default function ChinhSachKiemHangPage() {
                 CHÍNH SÁCH KIỂM HÀNG ĐỒNG KIỂM
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Quyền lợi đồng kiểm trực tiếp khi nhận hàng từ nhân viên giao hàng của Bách Hóa Như Ngọc
+                Quyền lợi đồng kiểm trực tiếp khi nhận hàng từ nhân viên giao hàng của Cửa Hàng Bách Hóa Online
               </p>
             </div>
 
             <p>
-              Nhằm mang đến trải nghiệm mua sắm an tâm nhất, <strong>Bách Hóa Tổng Hợp Như Ngọc</strong> áp dụng chính sách <strong>ĐỒNG KIỂM 100%</strong> khi quý khách nhận hàng.
+              Nhằm mang đến trải nghiệm mua sắm an tâm nhất, <strong>Cửa Hàng Bách Hóa Online</strong> áp dụng chính sách <strong>ĐỒNG KIỂM 100%</strong> khi quý khách nhận hàng.
             </p>
 
             <div className="space-y-3">

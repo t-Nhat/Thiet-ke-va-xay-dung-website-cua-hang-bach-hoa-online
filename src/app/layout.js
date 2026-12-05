@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Bách Hóa Như Ngọc - Siêu Thị Tạp Hóa Online Chính Hãng, Giá Tốt Mỗi Ngày",
+  title: "Cửa Hàng Bách Hóa Online - Siêu Thị Tạp Hóa Chính Hãng, Giá Tốt Mỗi Ngày",
   description:
-    "Bách Hóa Như Ngọc chuyên cung cấp thực phẩm thiết yếu, mì ăn liền, dầu ăn, gia vị, gạo sạch, sữa tươi, nước giải khát, bánh kẹo và hàng tiêu dùng. Giao hàng nhanh trong 2 giờ tại Tiền Giang & lân cận.",
+    "Cửa Hàng Bách Hóa Online chuyên cung cấp thực phẩm thiết yếu, mì ăn liền, dầu ăn, gia vị, gạo sạch, sữa tươi, nước giải khát, bánh kẹo và hàng tiêu dùng. Giao hàng nhanh trong 2 giờ tại Tiền Giang & lân cận.",
   icons: {
     icon: "https://bizweb.dktcdn.net/100/468/279/themes/881366/assets/favicon.png?1724383668661",
   },

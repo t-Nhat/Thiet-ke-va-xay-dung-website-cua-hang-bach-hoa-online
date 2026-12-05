@@ -63,7 +63,7 @@ export function Navbar() {
                   </div>
                   <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
                     <span className="text-xs text-gray-500 font-medium">
-                      Bách Hóa Như Ngọc cam kết date mới 100% & đồng kiểm khi nhận hàng.
+                      Cửa Hàng Bách Hóa Online cam kết date mới 100% & đồng kiểm khi nhận hàng.
                     </span>
                     <Link
                       href="/collections/all"

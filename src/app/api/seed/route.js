@@ -37,11 +37,11 @@ async function handleSeed() {
     await User.deleteMany({});
     const insertedUsers = await User.insertMany([
       {
-        name: "Quản Trị Viên Như Ngọc",
+        name: "Quản Trị Viên Bách Hóa Online",
         email: "admin@bachhoanhungoc.com",
         phone: "0909123456",
         role: "admin",
-        address: "Cửa Hàng Bách Hóa Như Ngọc, TP. Mỹ Tho, Tiền Giang",
+        address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
         memberLevel: "Kim Cương (Quản trị)",
         points: 9999,
         password: "admin",

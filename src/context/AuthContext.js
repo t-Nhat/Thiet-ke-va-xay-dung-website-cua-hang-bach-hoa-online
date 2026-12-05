@@ -5,18 +5,18 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 const DEFAULT_USERS = [
   {
     id: "usr-admin",
-    name: "Quản Trị Viên Như Ngọc",
+    name: "Quản Trị Viên Bách Hóa Online",
     email: "admin@bachhoanhungoc.com",
     phone: "0909123456",
     role: "admin",
-    address: "Cửa Hàng Bách Hóa Như Ngọc, TP. Mỹ Tho, Tiền Giang",
+    address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
     addresses: [
       {
         id: "addr-admin-1",
         label: "Cửa hàng chính",
-        recipientName: "Quản Trị Viên Như Ngọc",
+        recipientName: "Quản Trị Viên Bách Hóa Online",
         phone: "0909123456",
-        address: "Cửa Hàng Bách Hóa Như Ngọc, TP. Mỹ Tho, Tiền Giang",
+        address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
         isDefault: true,
       },
     ],
@@ -290,7 +290,7 @@ export function AuthProvider({ children }) {
 
       return {
         success: true,
-        message: "Tạo tài khoản thành công! Tặng bạn 50 điểm tích lũy thành viên tại Bách Hóa Như Ngọc.",
+        message: "Tạo tài khoản thành công! Tặng bạn 50 điểm tích lũy thành viên tại Cửa Hàng Bách Hóa Online.",
       };
     } catch {
       return { success: false, message: "Đã xảy ra lỗi khi đăng ký." };

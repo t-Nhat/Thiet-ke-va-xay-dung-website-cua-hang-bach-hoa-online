@@ -32,7 +32,7 @@ export default function GioiThieuPage() {
         <main className="max-w-[1200px] mx-auto px-4 py-8 md:py-10">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-xs p-6 md:p-10">
             <h1 className="text-2xl md:text-3xl font-extrabold text-[#1b7dae] mb-6 pb-4 border-b border-gray-100">
-              Giới thiệu về Bách Hóa Tổng Hợp Như Ngọc
+              Giới thiệu về Cửa Hàng Bách Hóa Online
             </h1>
 
             {/* Section 1 */}
@@ -43,7 +43,7 @@ export default function GioiThieuPage() {
               </div>
 
               <p className="text-justify">
-                <strong>Công ty TNHH Bách hóa Tổng hợp Như Ngọc</strong> được thành lập từ năm 2012 với định hướng phân phối các sản phẩm tiêu dùng chính hãng hàng đầu: <em>Bột ngọt Ajinomoto, đường Biên Hòa, váng sữa Monte, các loại bánh kẹo Kinh Đô, Danisa, Yến sào Khánh Hòa, sữa Vinamilk, Ensure, Cô Gái Hà Lan, Milo, Cà phê Wakeup Sài Gòn, Vinacafe, Buổi Sáng, Cà phê phố và hàng gia vị tổng hợp Chinsu, Aji-ngon…</em>
+                <strong>Cửa Hàng Bách Hóa Online</strong> được thành lập từ năm 2012 với định hướng phân phối các sản phẩm tiêu dùng chính hãng hàng đầu: <em>Bột ngọt Ajinomoto, đường Biên Hòa, váng sữa Monte, các loại bánh kẹo Kinh Đô, Danisa, Yến sào Khánh Hòa, sữa Vinamilk, Ensure, Cô Gái Hà Lan, Milo, Cà phê Wakeup Sài Gòn, Vinacafe, Buổi Sáng, Cà phê phố và hàng gia vị tổng hợp Chinsu, Aji-ngon…</em>
               </p>
 
               <div className="bg-blue-50/60 p-4 rounded-xl border border-blue-100/80 my-4 space-y-2">

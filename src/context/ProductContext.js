@@ -152,7 +152,7 @@ export function ProductProvider({ children }) {
     // Optimistic UI update
     saveProducts([newProduct, ...products]);
 
-    // Send to MongoDB API
+    // Send to PostgreSQL API
     try {
       const res = await fetch("/api/products", {
         method: "POST",
@@ -161,16 +161,17 @@ export function ProductProvider({ children }) {
       });
       if (res.ok) {
         const json = await res.json();
-        if (json.data?._id) {
-          const updatedWithMongoId = [
-            { ...newProduct, id: json.data._id.toString() },
+        const remoteId = json.id || json.data?.id;
+        if (remoteId && remoteId !== id) {
+          const updatedWithRemoteId = [
+            { ...newProduct, id: String(remoteId) },
             ...products.filter((p) => p.id !== id),
           ];
-          saveProducts(updatedWithMongoId);
+          saveProducts(updatedWithRemoteId);
         }
       }
     } catch (e) {
-      console.warn("Error syncing addProduct with MongoDB:", e);
+      console.warn("Error syncing addProduct with PostgreSQL:", e);
     }
   };
 
@@ -185,7 +186,7 @@ export function ProductProvider({ children }) {
     });
     saveProducts(updatedList);
 
-    // Sync to MongoDB
+    // Sync to PostgreSQL
     try {
       await fetch(`/api/products/${id}`, {
         method: "PUT",
@@ -193,7 +194,7 @@ export function ProductProvider({ children }) {
         body: JSON.stringify(updated),
       });
     } catch (e) {
-      console.warn("Error syncing updateProduct with MongoDB:", e);
+      console.warn("Error syncing updateProduct with PostgreSQL:", e);
     }
   };
 
@@ -201,13 +202,13 @@ export function ProductProvider({ children }) {
     const updated = products.filter((item) => item.id !== id && item._id !== id);
     saveProducts(updated);
 
-    // Sync to MongoDB
+    // Sync to PostgreSQL
     try {
       await fetch(`/api/products/${id}`, {
         method: "DELETE",
       });
     } catch (e) {
-      console.warn("Error syncing deleteProduct with MongoDB:", e);
+      console.warn("Error syncing deleteProduct with PostgreSQL:", e);
     }
   };
 

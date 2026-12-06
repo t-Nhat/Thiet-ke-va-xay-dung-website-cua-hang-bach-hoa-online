@@ -1,36 +1,44 @@
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/mongodb";
-import mongoose from "mongoose";
+import {
+  getPostgresDisplayHost,
+  getPostgresPool,
+  hasPostgresConfig,
+} from "@/lib/postgres";
 
 export async function GET() {
-  try {
-    await connectToDatabase();
-    const state = mongoose.connection.readyState;
-    // 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
-    const stateMap = {
-      0: "Chưa kết nối (Disconnected)",
-      1: "Đã kết nối thành công (Connected)",
-      2: "Đang kết nối (Connecting)",
-      3: "Đang ngắt kết nối (Disconnecting)",
-    };
+  if (!hasPostgresConfig()) {
+    return NextResponse.json(
+      {
+        status: "error",
+        database: "PostgreSQL",
+        readyState: 0,
+        stateDescription: "Chưa cấu hình (Unconfigured)",
+        message: "Chưa cấu hình biến môi trường DATABASE_URL",
+        hint: "Tạo file .env từ .env.example với DATABASE_URL của PostgreSQL.",
+      },
+      { status: 500 }
+    );
+  }
 
-    const uri = process.env.MONGODB_URI || "";
-    const clusterMatch = uri.match(/@([^/?]+)/);
-    const clusterHost = clusterMatch ? clusterMatch[1] : "Cluster0";
+  try {
+    const pool = getPostgresPool();
+    await pool.query("SELECT 1");
 
     return NextResponse.json({
       status: "success",
-      database: "MongoDB Atlas",
-      readyState: state,
-      stateDescription: stateMap[state] || "Unknown",
-      cluster: clusterHost,
+      database: "PostgreSQL",
+      readyState: 1,
+      stateDescription: "Đã kết nối thành công (PostgreSQL)",
+      cluster: getPostgresDisplayHost(),
     });
   } catch (error) {
     return NextResponse.json(
       {
         status: "error",
+        database: "PostgreSQL",
+        readyState: 0,
         message: error.message,
-        hint: "Vui lòng kiểm tra lại <db_username> và mật khẩu trong file .env.local",
+        hint: "Vui lòng kiểm tra lại DATABASE_URL hoặc dịch vụ PostgreSQL.",
       },
       { status: 500 }
     );

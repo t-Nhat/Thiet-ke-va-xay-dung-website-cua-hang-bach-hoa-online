@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/mongodb";
-import Product from "@/models/Product";
+import { isPgConfigured } from "@/lib/db/client";
+import { listProducts } from "@/lib/products/repository";
 import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
 import { BRANDS, CATEGORY_CARDS, SLIDER_IMAGES, NOODLE_PRODUCTS } from "@/data/mockData";
 import { listVouchersRepo, listReviewsRepo } from "@/lib/dataStore";
@@ -8,15 +8,14 @@ import { listVouchersRepo, listReviewsRepo } from "@/lib/dataStore";
 export const dynamic = "force-dynamic";
 
 async function loadProducts() {
-  if (process.env.MONGODB_URI) {
+  if (isPgConfigured()) {
     try {
-      await connectToDatabase();
-      const docs = await Product.find().sort({ createdAt: -1 });
-      if (docs.length > 0) {
-        return sanitizeProductsList(docs.map((p) => ({ id: p._id.toString(), ...p.toObject() })));
+      const res = await listProducts(new URLSearchParams("limit=100"), false);
+      if (Array.isArray(res?.items) && res.items.length > 0) {
+        return sanitizeProductsList(res.items);
       }
     } catch (e) {
-      console.warn("Homepage loadProducts fallback:", e.message);
+      console.warn("Homepage loadProducts PostgreSQL fallback:", e.message);
     }
   }
   return DEFAULT_GROCERY_PRODUCTS;

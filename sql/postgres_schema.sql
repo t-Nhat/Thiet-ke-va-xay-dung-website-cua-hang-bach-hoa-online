@@ -37,6 +37,37 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews (product_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_product_slug ON reviews (product_slug);
 
+CREATE TABLE IF NOT EXISTS store_accounts (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  email VARCHAR(200) UNIQUE NOT NULL,
+  phone VARCHAR(50) DEFAULT '',
+  role VARCHAR(40) NOT NULL DEFAULT 'customer',
+  address TEXT DEFAULT '',
+  member_level VARCHAR(100) NOT NULL DEFAULT 'Thành viên Mới',
+  points INTEGER NOT NULL DEFAULT 50,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS store_sessions (
+  token_hash VARCHAR(64) PRIMARY KEY,
+  user_id VARCHAR(64) NOT NULL REFERENCES store_accounts(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS store_orders (
+  id VARCHAR(64) PRIMARY KEY,
+  code VARCHAR(64) UNIQUE NOT NULL,
+  order_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+  payment_status VARCHAR(40) NOT NULL DEFAULT 'pending',
+  total INTEGER NOT NULL DEFAULT 0,
+  payload JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 INSERT INTO vouchers (id, code, name, type, value, max_discount, min_order, usage_limit, used_count, start_date, end_date, is_active, description)
 VALUES
   ('vc-01', 'NHUNGOC10', 'Giảm 10% toàn đơn', 'percent', 10, 50000, 100000, 100, 23, '2026-01-01', '2026-12-31', TRUE, 'Giảm 10% tổng đơn hàng, tối đa 50.000₫. Áp dụng cho đơn từ 100.000₫.'),

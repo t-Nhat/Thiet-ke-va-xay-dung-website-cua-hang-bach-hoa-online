@@ -4,8 +4,7 @@ import { NextResponse } from "next/server";
 import { apiResponse, readJsonObject, requireStaff } from "@/lib/api/http";
 import { createOrder, listOrders } from "@/lib/orders/repository";
 import { requireOrderSession } from "@/lib/orders/session";
-import { connectToDatabase } from "@/lib/mongodb";
-import OrderModel from "@/models/Order";
+import { ensurePostgresSchema, hasPostgresConfig, mapPgStoreOrderRow } from "@/lib/postgres";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
 const ORDERS_FILE = path.join(process.cwd(), ".data", "orders.json");
@@ -26,6 +25,28 @@ async function writeLocalOrders(items: Record<string, unknown>[]) {
   } catch {}
 }
 
+function matchesCodeAndPhone(
+  order: Record<string, unknown>,
+  code: string | null,
+  phone: string | null
+) {
+  if (code && String(order.code || "").toUpperCase() !== code.trim().toUpperCase()) {
+    return false;
+  }
+  if (phone) {
+    const cleanPhone = phone.replace(/\D/g, "");
+    const info = (order.recipientInfo || {}) as {
+      recipientPhone?: unknown;
+      senderPhone?: unknown;
+    };
+    return (
+      String(info.recipientPhone || "").includes(cleanPhone) ||
+      String(info.senderPhone || "").includes(cleanPhone)
+    );
+  }
+  return true;
+}
+
 export function GET(request: Request) {
   return apiResponse(async () => {
     const { searchParams } = new URL(request.url);
@@ -34,56 +55,29 @@ export function GET(request: Request) {
       Boolean(searchParams.get("code")) ||
       Boolean(searchParams.get("phone"));
 
-    // Quoc storefront / OrderContext / Order-tracking read flow (MongoDB or JSON fallback)
+    // Quoc storefront / OrderContext / Order-tracking read flow (PostgreSQL or JSON fallback)
     if (isClientMode && !request.headers.get("x-user-id")) {
       const code = searchParams.get("code");
       const phone = searchParams.get("phone");
 
-      if (process.env.MONGODB_URI) {
+      if (hasPostgresConfig()) {
         try {
-          await connectToDatabase();
-          const filter: Record<string, unknown> = {};
-          if (code) filter.code = code.trim().toUpperCase();
-          if (phone) {
-            filter.$or = [
-              { "recipientInfo.recipientPhone": { $regex: phone, $options: "i" } },
-              { "recipientInfo.senderPhone": { $regex: phone, $options: "i" } },
-            ];
-          }
-          type OrderDocLike = { _id: { toString(): string }; toObject(): object };
-          type OrderFindRepo = {
-            find(filter: Record<string, unknown>): {
-              sort(sort: Record<string, number>): Promise<OrderDocLike[]>;
-            };
-          };
-          const docs = await (OrderModel as unknown as OrderFindRepo).find(filter).sort({ createdAt: -1 });
-          if (docs.length > 0 || code || phone) {
-            return NextResponse.json({
-              data: docs.map((o) => ({ id: o._id.toString(), ...o.toObject() })),
-              source: "mongodb",
-            });
-          }
-          return NextResponse.json({ data: INITIAL_GROCERY_ORDERS, source: "fallback_defaults" });
-        } catch {}
+          const pool = await ensurePostgresSchema();
+          const { rows } = await pool.query(
+            "SELECT * FROM store_orders ORDER BY created_at DESC"
+          );
+          const filtered = rows
+            .map(mapPgStoreOrderRow)
+            .filter((ord) => matchesCodeAndPhone(ord, code, phone));
+          return NextResponse.json({ data: filtered, source: "postgresql" });
+        } catch (e) {
+          console.warn("PostgreSQL GET /api/orders client fallback:", e);
+        }
       }
 
-      let local = await readLocalOrders();
-      if (code) {
-        local = local.filter((o) => String(o.code || "").toUpperCase() === code.trim().toUpperCase());
-      }
-      if (phone) {
-        const cleanPhone = phone.replace(/\D/g, "");
-        local = local.filter((o) => {
-          const info = (o.recipientInfo || {}) as {
-            recipientPhone?: unknown;
-            senderPhone?: unknown;
-          };
-          return (
-            String(info.recipientPhone || "").includes(cleanPhone) ||
-            String(info.senderPhone || "").includes(cleanPhone)
-          );
-        });
-      }
+      const local = (await readLocalOrders()).filter((ord) =>
+        matchesCodeAndPhone(ord, code, phone)
+      );
       return NextResponse.json({ data: local, source: "fallback_store" });
     }
 
@@ -102,26 +96,44 @@ export function POST(request: Request) {
     if (body && typeof body.recipientInfo === "object" && body.recipientInfo !== null) {
       const randomCodeNum = Math.floor(1000 + Math.random() * 9000);
       const code = (typeof body.code === "string" && body.code) || `TAPHOA-${randomCodeNum}`;
+      const id = (typeof body.id === "string" && body.id) || `ord-${Date.now()}`;
+      const createdAt =
+        (typeof body.createdAt === "string" && body.createdAt) || new Date().toISOString();
+      const created = { ...body, id, code, createdAt };
 
-      if (process.env.MONGODB_URI) {
+      if (hasPostgresConfig()) {
         try {
-          await connectToDatabase();
-          const newOrder = await OrderModel.create({ ...body, code });
-          return NextResponse.json({
-            success: true,
-            data: { id: newOrder._id.toString(), ...newOrder.toObject() },
-            source: "mongodb",
-          });
-        } catch {}
+          const pool = await ensurePostgresSchema();
+          const { rows } = await pool.query(
+            `INSERT INTO store_orders (id, code, order_status, payment_status, total, payload, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
+             ON CONFLICT (code) DO UPDATE
+               SET payload = EXCLUDED.payload, updated_at = NOW()
+             RETURNING *`,
+            [
+              id,
+              code,
+              String(body.orderStatus || "pending"),
+              String(body.paymentStatus || "pending"),
+              Number(body.total || 0),
+              JSON.stringify(created),
+              createdAt,
+            ]
+          );
+          return NextResponse.json(
+            {
+              success: true,
+              data: mapPgStoreOrderRow(rows[0]),
+              source: "postgresql",
+            },
+            { status: 201 }
+          );
+        } catch (e) {
+          console.warn("PostgreSQL POST /api/orders client fallback:", e);
+        }
       }
 
       const existing = await readLocalOrders();
-      const created = {
-        ...body,
-        id: (typeof body.id === "string" && body.id) || `ord-${Date.now()}`,
-        code,
-        createdAt: body.createdAt || new Date().toISOString(),
-      };
       await writeLocalOrders([created, ...existing]);
       return NextResponse.json({ success: true, data: created, source: "fallback_store" }, { status: 201 });
     }

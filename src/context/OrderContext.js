@@ -86,7 +86,7 @@ export function OrderProvider({ children }) {
       const res = await fetch("/api/orders?client=1");
       if (res.ok) {
         const json = await res.json();
-        if (json.source === "mongodb" && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.source === "postgresql" && Array.isArray(json.data) && json.data.length > 0) {
           setOrders(json.data);
           try {
             localStorage.setItem("bachhoanhungoc_orders", JSON.stringify(json.data));
@@ -181,7 +181,7 @@ export function OrderProvider({ children }) {
     // FR06: Trừ tồn kho & tăng lượt bán khi đặt hàng
     adjustLocalInventory(data.items, -1);
 
-    // Sync to MongoDB
+    // Sync to PostgreSQL
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -190,16 +190,17 @@ export function OrderProvider({ children }) {
       });
       if (res.ok) {
         const json = await res.json();
-        if (json.data?._id) {
+        const remoteId = json.data?.id || json.id;
+        if (remoteId && remoteId !== newOrder.id) {
           const syncedOrders = [
-            { ...newOrder, id: json.data._id.toString() },
+            { ...newOrder, id: String(remoteId) },
             ...orders.filter((o) => o.code !== code),
           ];
           saveOrders(syncedOrders);
         }
       }
     } catch (e) {
-      console.warn("Error syncing new order with MongoDB:", e);
+      console.warn("Error syncing new order with PostgreSQL:", e);
     }
 
     return newOrder;
@@ -262,7 +263,7 @@ export function OrderProvider({ children }) {
       );
     }
 
-    // Sync to MongoDB
+    // Sync to PostgreSQL
     try {
       await fetch(`/api/orders/${orderId}`, {
         method: "PUT",
@@ -273,7 +274,7 @@ export function OrderProvider({ children }) {
         }),
       });
     } catch (e) {
-      console.warn("Error syncing order status with MongoDB:", e);
+      console.warn("Error syncing order status with PostgreSQL:", e);
     }
   };
 

@@ -341,7 +341,7 @@ export function AuthProvider({ children }) {
 
       return { success: true, message: "Cập nhật hồ sơ thành công!" };
     } catch (e) {
-      console.warn("Error updating profile in MongoDB:", e);
+      console.warn("Error updating profile in PostgreSQL:", e);
       return { success: true, message: "Đã cập nhật hồ sơ (chế độ lưu trữ thiết bị)!" };
     }
   };

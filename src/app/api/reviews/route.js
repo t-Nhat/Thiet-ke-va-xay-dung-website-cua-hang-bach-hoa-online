@@ -6,9 +6,7 @@ import {
   createReviewRepo,
   markReviewHelpfulRepo,
 } from "@/lib/dataStore";
-import Product from "@/models/Product";
-import Order from "@/models/Order";
-import { connectToDatabase } from "@/lib/mongodb";
+import { ensurePostgresSchema, hasPostgresConfig, mapPgStoreOrderRow } from "@/lib/postgres";
 import { currentUser } from "@/lib/auth";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
@@ -46,13 +44,34 @@ async function loadOrdersForReviewVerification() {
     }
   } catch {}
 
-  if (process.env.MONGODB_URI) {
+  if (hasPostgresConfig()) {
     try {
-      await connectToDatabase();
-      const docs = await Order.find({ orderStatus: { $ne: "cancelled" } }).lean();
-      if (Array.isArray(docs) && docs.length > 0) {
-        combined.unshift(...docs);
+      const pool = await ensurePostgresSchema();
+      const { rows } = await pool.query(
+        "SELECT * FROM store_orders WHERE order_status <> 'cancelled'"
+      );
+      if (rows.length > 0) {
+        combined.unshift(...rows.map(mapPgStoreOrderRow));
       }
+      // Also inspect commerce PG orders/order_items if initialized
+      try {
+        const pgOrders = await pool.query(
+          `SELECT o.id, o.order_code AS code, o.order_status, o.phone,
+                  oi.product_id, oi.product_slug
+           FROM orders o
+           JOIN order_items oi ON oi.order_id = o.id
+           WHERE o.order_status <> 'cancelled'`
+        );
+        for (const r of pgOrders.rows) {
+          combined.unshift({
+            id: r.id,
+            code: r.code,
+            orderStatus: r.order_status,
+            recipientInfo: { recipientPhone: r.phone, senderPhone: r.phone },
+            items: [{ productId: r.product_id, productSlug: r.product_slug }],
+          });
+        }
+      } catch {}
     } catch {}
   }
 
@@ -227,17 +246,6 @@ export async function POST(request) {
       productSlug: created.productSlug,
     });
     const summary = computeSummary(allForProduct);
-
-    // Sync aggregate rating to MongoDB Product if connected
-    if (process.env.MONGODB_URI) {
-      try {
-        await connectToDatabase();
-        await Product.findOneAndUpdate(
-          { $or: [{ slug: created.productSlug }, { id: created.productId }] },
-          { rating: summary.averageRating, reviewsCount: summary.totalReviews }
-        );
-      } catch (e) {}
-    }
 
     return NextResponse.json(
       {

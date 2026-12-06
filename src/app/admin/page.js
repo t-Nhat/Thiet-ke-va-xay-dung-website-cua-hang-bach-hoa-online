@@ -103,7 +103,7 @@ export default function AdminPage() {
       const res = await fetch("/api/health");
       const json = await res.json();
       if (res.ok && json.readyState === 1) {
-        setDbStatus({ checking: false, connected: true, message: "MongoDB Atlas: Đã kết nối" });
+        setDbStatus({ checking: false, connected: true, message: "PostgreSQL: Đã kết nối" });
       } else {
         setDbStatus({
           checking: false,
@@ -116,16 +116,16 @@ export default function AdminPage() {
     }
   };
 
-  const handleSeedMongo = async () => {
+  const handleSeedDatabase = async () => {
     try {
       setSeeding(true);
       const res = await fetch("/api/seed", { method: "POST" });
       const json = await res.json();
       if (res.ok && json.success) {
-        alert("Nạp dữ liệu sản phẩm & đơn hàng vào MongoDB Atlas thành công!");
+        alert("Nạp dữ liệu sản phẩm & đơn hàng vào PostgreSQL thành công!");
         window.location.reload();
       } else {
-        alert("Thông báo: " + (json.error || json.message || "Vui lòng kiểm tra lại cấu hình kết nối MongoDB."));
+        alert("Thông báo: " + (json.error || json.message || "Vui lòng kiểm tra lại cấu hình kết nối PostgreSQL."));
       }
     } catch (e) {
       alert("Lỗi kết nối: " + e.message);
@@ -261,12 +261,12 @@ export default function AdminPage() {
                   dbStatus.connected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
                 }`}
               ></span>
-              <span>{dbStatus.connected ? "MongoDB Atlas: Đã kết nối" : "Chế độ LocalStorage"}</span>
+              <span>{dbStatus.connected ? "PostgreSQL: Đã kết nối" : "Chế độ LocalStorage"}</span>
             </div>
 
             <button
               type="button"
-              onClick={handleSeedMongo}
+              onClick={handleSeedDatabase}
               disabled={seeding}
               className="px-3 py-1.5 bg-blue-50 hover:bg-[#1b7dae] text-[#1b7dae] hover:text-white border border-blue-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
               title="Đồng bộ nạp dữ liệu mẫu"

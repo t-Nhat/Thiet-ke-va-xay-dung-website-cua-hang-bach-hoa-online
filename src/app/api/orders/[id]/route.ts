@@ -1,12 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { apiResponse, readJsonObject, requireStaff } from "@/lib/api/http";
 import { readOrder, updateOrderStatus } from "@/lib/orders/repository";
 import { requireOrderSession } from "@/lib/orders/session";
-import { connectToDatabase } from "@/lib/mongodb";
-import OrderModel from "@/models/Order";
+import { ensurePostgresSchema, hasPostgresConfig, mapPgStoreOrderRow } from "@/lib/postgres";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
 const ORDERS_FILE = path.join(process.cwd(), ".data", "orders.json");
@@ -136,65 +134,59 @@ export function PUT(request: Request, context: Context) {
     // Quoc OrderContext admin / cancel update ({ orderStatus, paymentStatus })
     const { id } = await context.params;
 
-    if (process.env.MONGODB_URI) {
+    if (hasPostgresConfig()) {
       try {
-        await connectToDatabase();
-        type OrderDocRecord = {
-          _id: { toString(): string };
-          toObject(): object;
-          paymentStatus?: string;
-          paymentMethod?: string;
-          paymentPaidAt?: Date | string | null;
-          total?: number;
-        };
-        type OrderModelRepo = {
-          findById(id: string): Promise<OrderDocRecord | null>;
-          findOne(filter: Record<string, unknown>): Promise<OrderDocRecord | null>;
-          findByIdAndUpdate(
-            id: unknown,
-            update: Record<string, unknown>,
-            options: { new: boolean }
-          ): Promise<OrderDocRecord | null>;
-        };
-        let existingOrder: OrderDocRecord | null = null;
-        const OrderRepo = OrderModel as unknown as OrderModelRepo;
-        if (mongoose.Types.ObjectId.isValid(id)) {
-          existingOrder = await OrderRepo.findById(id);
-        }
-        if (!existingOrder) {
-          existingOrder = await OrderRepo.findOne({ code: id.toUpperCase() });
-        }
-        if (existingOrder) {
-          const updateData: Record<string, unknown> = { ...body };
+        const pool = await ensurePostgresSchema();
+        const { rows } = await pool.query(
+          "SELECT * FROM store_orders WHERE id = $1 OR UPPER(code) = UPPER($1) LIMIT 1",
+          [id]
+        );
+        if (rows[0]) {
+          const existing = mapPgStoreOrderRow(rows[0]);
+          const orderStatus =
+            typeof body.orderStatus === "string" ? body.orderStatus : existing.orderStatus;
+          let paymentStatus = existing.paymentStatus;
+          let paymentPaidAt = existing.paymentPaidAt;
+          let paidAmount = existing.paidAmount;
           if (typeof body.orderStatus === "string") {
-            updateData.statusHistory = generateStatusHistory(body.orderStatus);
             if (body.orderStatus === "cancelled") {
-              updateData.paymentStatus =
-                existingOrder.paymentStatus === "paid" ? "refunded" : "pending";
-            } else if (
-              body.orderStatus === "completed" ||
-              existingOrder.paymentMethod !== "cod"
-            ) {
-              updateData.paymentStatus = "paid";
-              if (!existingOrder.paymentPaidAt && body.orderStatus === "completed") {
-                updateData.paymentPaidAt = new Date();
-                updateData.paidAmount = existingOrder.total;
+              paymentStatus = existing.paymentStatus === "paid" ? "refunded" : "pending";
+            } else if (body.orderStatus === "completed" || existing.paymentMethod !== "cod") {
+              paymentStatus = "paid";
+              if (!paymentPaidAt && body.orderStatus === "completed") {
+                paymentPaidAt = new Date().toISOString();
+                paidAmount = existing.total;
               }
             }
           }
-          const updated = await OrderRepo.findByIdAndUpdate(
-            existingOrder._id,
-            updateData,
-            { new: true }
+          const updatedPayload = {
+            ...existing,
+            ...body,
+            orderStatus,
+            paymentStatus,
+            paymentPaidAt,
+            paidAmount,
+            statusHistory:
+              typeof body.orderStatus === "string"
+                ? generateStatusHistory(body.orderStatus)
+                : existing.statusHistory,
+          };
+          const updatedRes = await pool.query(
+            `UPDATE store_orders
+             SET order_status = $2, payment_status = $3, payload = $4::jsonb, updated_at = NOW()
+             WHERE id = $1
+             RETURNING *`,
+            [existing.id, String(orderStatus), String(paymentStatus), JSON.stringify(updatedPayload)]
           );
-          if (updated) {
-            return NextResponse.json({
-              success: true,
-              data: { id: updated._id.toString(), ...updated.toObject() },
-            });
-          }
+          return NextResponse.json({
+            success: true,
+            data: mapPgStoreOrderRow(updatedRes.rows[0]),
+            source: "postgresql",
+          });
         }
-      } catch {}
+      } catch (e) {
+        console.warn("PostgreSQL PUT /api/orders/[id] fallback:", e);
+      }
     }
 
     const list = await readLocalOrders();

@@ -8,9 +8,6 @@ import {
   mapPgVoucherRow,
   mapPgReviewRow,
 } from "@/lib/postgres";
-import { connectToDatabase } from "@/lib/mongodb";
-import Voucher from "@/models/Voucher";
-import Review from "@/models/Review";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const VOUCHERS_FILE = path.join(DATA_DIR, "vouchers.json");
@@ -140,23 +137,6 @@ export async function listVouchersRepo() {
     }
   }
 
-  if (process.env.MONGODB_URI) {
-    try {
-      await connectToDatabase();
-      const docs = await Voucher.find().sort({ createdAt: -1 });
-      if (docs.length === 0) {
-        await Voucher.insertMany(DEFAULT_VOUCHERS);
-        return { data: DEFAULT_VOUCHERS, source: "mongodb" };
-      }
-      return {
-        data: docs.map((d) => ({ ...d.toObject(), id: d.id || d._id.toString() })),
-        source: "mongodb",
-      };
-    } catch (e) {
-      console.warn("MongoDB listVouchers fallback:", e.message);
-    }
-  }
-
   const data = await readJsonStore(VOUCHERS_FILE, DEFAULT_VOUCHERS);
   return { data, source: "postgres_fallback_store" };
 }
@@ -231,16 +211,6 @@ export async function createVoucherRepo(payload) {
     } catch (e) {
       if (e.code === "23505") throw new Error("Mã voucher đã tồn tại.");
       console.warn("PostgreSQL createVoucher fallback:", e.message);
-    }
-  }
-
-  if (process.env.MONGODB_URI) {
-    try {
-      await connectToDatabase();
-      const created = await Voucher.create(voucher);
-      return { data: { ...created.toObject(), id: created.id || created._id.toString() }, source: "mongodb" };
-    } catch (e) {
-      console.warn("MongoDB createVoucher fallback:", e.message);
     }
   }
 
@@ -389,28 +359,6 @@ export async function listReviewsRepo({ productId, productSlug } = {}) {
     }
   }
 
-  if (process.env.MONGODB_URI) {
-    try {
-      await connectToDatabase();
-      const filter = {};
-      if (productId && productSlug) filter.$or = [{ productId }, { productSlug }];
-      else if (productId) filter.productId = productId;
-      else if (productSlug) filter.productSlug = productSlug;
-
-      const docs = await Review.find(filter).sort({ createdAt: -1 });
-      if (docs.length === 0 && !productId && !productSlug) {
-        await Review.insertMany(DEFAULT_REVIEWS);
-        return { data: DEFAULT_REVIEWS, source: "mongodb" };
-      }
-      return {
-        data: docs.map((d) => ({ ...d.toObject(), id: d.id || d._id.toString() })),
-        source: "mongodb",
-      };
-    } catch (e) {
-      console.warn("MongoDB listReviews fallback:", e.message);
-    }
-  }
-
   const all = await readJsonStore(REVIEWS_FILE, DEFAULT_REVIEWS);
   const filtered = all.filter((r) => {
     if (productId && productSlug) return r.productId === productId || r.productSlug === productSlug;
@@ -461,19 +409,6 @@ export async function createReviewRepo(payload) {
       return { data: mapPgReviewRow(rows[0]), source: "postgresql" };
     } catch (e) {
       console.warn("PostgreSQL createReview fallback:", e.message);
-    }
-  }
-
-  if (process.env.MONGODB_URI) {
-    try {
-      await connectToDatabase();
-      const created = await Review.create(newReview);
-      return {
-        data: { ...created.toObject(), id: created.id || created._id.toString() },
-        source: "mongodb",
-      };
-    } catch (e) {
-      console.warn("MongoDB createReview fallback:", e.message);
     }
   }
 

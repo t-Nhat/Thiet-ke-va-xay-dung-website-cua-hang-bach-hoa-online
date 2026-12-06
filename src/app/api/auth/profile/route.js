@@ -1,14 +1,25 @@
-import { currentUser } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/mongodb";
-import User from "@/models/User";
-import mongoose from "mongoose";
+import { currentUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import {
+  ensurePostgresSchema,
+  hasPostgresConfig,
+  mapPgStoreAccountRow,
+} from "@/lib/postgres";
 
 export async function PUT(request) {
+  if (!hasPostgresConfig()) {
+    return NextResponse.json(
+      { success: false, message: "Chưa cấu hình DATABASE_URL cho PostgreSQL." },
+      { status: 503 }
+    );
+  }
+
   try {
     const actor = await currentUser();
     if (!actor) return NextResponse.json({ success: false }, { status: 401 });
-    await connectToDatabase();
+
+    const pool = await ensurePostgresSchema();
     const body = await request.json();
     const { id, email, name, phone, address, points, memberLevel } = body;
 
@@ -26,52 +37,60 @@ export async function PUT(request) {
       );
     }
 
-    const updateFields = {};
-    if (name) updateFields.name = name.trim();
-    if (phone) updateFields.phone = phone.trim();
-    if (address !== undefined) updateFields.address = address.trim();
-    if (actor.role === "ADMIN" && typeof points === "number") updateFields.points = points;
-    if (actor.role === "ADMIN" && memberLevel) updateFields.memberLevel = memberLevel;
-
-    let updatedUser = null;
-    if (id && mongoose.Types.ObjectId.isValid(id)) {
-      updatedUser = await User.findByIdAndUpdate(id, updateFields, { new: true });
+    let existingRow = null;
+    if (id) {
+      const res = await pool.query("SELECT * FROM store_accounts WHERE id = $1 LIMIT 1", [id]);
+      existingRow = res.rows[0] || null;
     }
-    if (!updatedUser && email) {
-      updatedUser = await User.findOneAndUpdate(
-        { email: email.trim().toLowerCase() },
-        updateFields,
-        { new: true }
+    if (!existingRow && email) {
+      const res = await pool.query(
+        "SELECT * FROM store_accounts WHERE LOWER(email) = $1 LIMIT 1",
+        [email.trim().toLowerCase()]
       );
+      existingRow = res.rows[0] || null;
     }
 
-    if (!updatedUser) {
+    if (!existingRow) {
       return NextResponse.json(
-        { success: false, message: "Không tìm thấy người dùng trong database." },
+        { success: false, message: "Không tìm thấy người dùng trong PostgreSQL." },
         { status: 404 }
       );
     }
 
-    const safeUser = {
-      id: updatedUser._id.toString(),
-      name: updatedUser.name,
-      email: updatedUser.email,
-      phone: updatedUser.phone,
-      role: updatedUser.role,
-      address: updatedUser.address,
-      memberLevel: updatedUser.memberLevel,
-      points: updatedUser.points,
-    };
+    const nextName = name ? name.trim() : existingRow.name;
+    const nextPhone = phone ? phone.trim() : existingRow.phone;
+    const nextAddress = address !== undefined ? String(address).trim() : existingRow.address;
+    const nextPoints =
+      actor.role === "ADMIN" && typeof points === "number" ? points : existingRow.points;
+    const nextMemberLevel =
+      actor.role === "ADMIN" && memberLevel ? memberLevel : existingRow.member_level;
+
+    const { rows } = await pool.query(
+      `UPDATE store_accounts
+       SET name = $2, phone = $3, address = $4, points = $5, member_level = $6, updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [existingRow.id, nextName, nextPhone, nextAddress, nextPoints, nextMemberLevel]
+    );
+
+    if (process.env.DATABASE_URL) {
+      try {
+        await db.user.updateMany({
+          where: { email: existingRow.email },
+          data: { name: nextName, phone: nextPhone, address: nextAddress || null },
+        });
+      } catch {}
+    }
 
     return NextResponse.json({
       success: true,
-      message: "Cập nhật thông tin tài khoản thành công!",
-      data: safeUser,
+      message: "Cập nhật hồ sơ thành công!",
+      data: mapPgStoreAccountRow(rows[0]),
     });
   } catch (error) {
-    console.error("Update profile API error:", error);
+    console.error("PostgreSQL Profile update error:", error);
     return NextResponse.json(
-      { success: false, message: error.message || "Lỗi cập nhật hồ sơ người dùng." },
+      { success: false, message: error.message || "Lỗi khi cập nhật hồ sơ." },
       { status: 500 }
     );
   }

@@ -137,7 +137,7 @@ export function AuthProvider({ children }) {
     setUsersList(updatedUsers);
     try {
       localStorage.setItem("bachhoanhungoc_users", JSON.stringify(updatedUsers));
-    } catch {}
+    } catch { }
   };
 
   const login = async (email, password) => {
@@ -242,7 +242,7 @@ export function AuthProvider({ children }) {
           if (!users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
             persistUsers([...users, safeUser]);
           }
-        } catch {}
+        } catch { }
 
         return {
           success: true,
@@ -280,15 +280,15 @@ export function AuthProvider({ children }) {
         address: data.address || "",
         addresses: data.address
           ? [
-              {
-                id: `addr-${Date.now()}`,
-                label: "Địa chỉ mặc định",
-                recipientName: data.name,
-                phone: data.phone.trim(),
-                address: data.address,
-                isDefault: true,
-              },
-            ]
+            {
+              id: `addr-${Date.now()}`,
+              label: "Địa chỉ mặc định",
+              recipientName: data.name,
+              phone: data.phone.trim(),
+              address: data.address,
+              isDefault: true,
+            },
+          ]
           : [],
         memberLevel: "Thành viên Mới",
         points: 50,
@@ -358,7 +358,7 @@ export function AuthProvider({ children }) {
         balance,
       });
       localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 50)));
-    } catch {}
+    } catch { }
   };
 
   const addPoints = useCallback(
@@ -380,7 +380,7 @@ export function AuthProvider({ children }) {
             : u
         );
         persistUsers(updatedUsers);
-      } catch {}
+      } catch { }
 
       logPointsTransaction(currentUser.id, points, reason, newPoints);
       return newPoints;
@@ -397,7 +397,7 @@ export function AuthProvider({ children }) {
       let savedUsersStr = null;
       try {
         savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-      } catch {}
+      } catch { }
       const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
 
       let matchedUser = users.find(
@@ -444,8 +444,8 @@ export function AuthProvider({ children }) {
             points: newPoints,
             memberLevel,
           }),
-        }).catch(() => {});
-      } catch {}
+        }).catch(() => { });
+      } catch { }
 
       return { userName: matchedUser.name, pointsAdded: points, newPoints, memberLevel };
     },
@@ -512,12 +512,12 @@ export function AuthProvider({ children }) {
     try {
       const res = await fetch("/api/auth/session", { method: "DELETE" });
       if (!res.ok) return;
-    } catch {}
+    } catch { }
     setServerAdmin(false);
     setCurrentUser(null);
     try {
       localStorage.removeItem("bachhoanhungoc_active_user");
-    } catch {}
+    } catch { }
   };
 
   const demoLogin = async (role) => {
@@ -529,7 +529,7 @@ export function AuthProvider({ children }) {
       if (Array.isArray(users)) {
         target = users.find((u) => u.role === normalizedRole);
       }
-    } catch {}
+    } catch { }
     if (!target) {
       target = DEFAULT_USERS.find((u) => u.role === normalizedRole) || DEFAULT_USERS[0];
     }
@@ -540,7 +540,7 @@ export function AuthProvider({ children }) {
     setCurrentUser(safeUser);
     try {
       localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-    } catch {}
+    } catch { }
 
     try {
       if (normalizedRole === "admin") {
@@ -552,7 +552,7 @@ export function AuthProvider({ children }) {
       } else {
         await fetch("/api/auth/session", { method: "DELETE" });
       }
-    } catch {}
+    } catch { }
   };
 
   const isAuthenticated = !!currentUser;
@@ -590,12 +590,12 @@ const FALLBACK_AUTH_CONTEXT = {
   isHydrated: false,
   register: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
   login: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
-  logout: () => {},
-  demoLogin: () => {},
-  addPoints: () => {},
-  awardOrderPoints: () => {},
-  adjustUserPoints: () => {},
-  toggleUserStatus: () => {},
+  logout: () => { },
+  demoLogin: () => { },
+  addPoints: () => { },
+  awardOrderPoints: () => { },
+  adjustUserPoints: () => { },
+  toggleUserStatus: () => { },
   getPointsHistory: () => [],
 };
 

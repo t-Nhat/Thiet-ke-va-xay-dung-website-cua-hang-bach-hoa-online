@@ -189,7 +189,7 @@ export async function ensurePostgresSchema() {
       }
 
       const { rows: accCount } = await pool.query("SELECT COUNT(*)::int AS cnt FROM store_accounts");
-      if ((accCount[0]?.cnt || 0) === 0) {
+      if (process.env.NODE_ENV !== "production" && (accCount[0]?.cnt || 0) === 0) {
         const adminHash = await hashPassword("admin");
         const custHash = await hashPassword("123");
         await pool.query(

@@ -32,6 +32,19 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const isDefaultAdmin =
+      normalizedEmail === "admin@bachhoanhungoc.com" &&
+      ["admin", "admin123", "123456"].includes(password);
+    const isDefaultCustomer =
+      normalizedEmail === "khachhang@bachhoanhungoc.com" &&
+      ["123", "123456"].includes(password);
+    if (process.env.NODE_ENV === "production" && (isDefaultAdmin || isDefaultCustomer)) {
+      return NextResponse.json(
+        { success: false, message: "Email hoặc mật khẩu chưa đúng." },
+        { status: 401 }
+      );
+    }
+
     const { rows } = await pool.query(
       "SELECT * FROM store_accounts WHERE LOWER(email) = $1 LIMIT 1",
       [normalizedEmail]
@@ -73,9 +86,6 @@ export async function POST(request) {
     if (!userRow) {
       const configuredAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
       const configuredAdminPassword = process.env.ADMIN_PASSWORD;
-      const isDefaultAdmin =
-        normalizedEmail === "admin@bachhoanhungoc.com" &&
-        ["admin", "admin123", "123456"].includes(password);
       const isConfiguredAdmin =
         Boolean(configuredAdminEmail && configuredAdminPassword) &&
         normalizedEmail === configuredAdminEmail &&
@@ -100,10 +110,7 @@ export async function POST(request) {
           ]
         );
         userRow = inserted.rows[0];
-      } else if (
-        normalizedEmail === "khachhang@bachhoanhungoc.com" &&
-        ["123", "123456"].includes(password)
-      ) {
+      } else if (isDefaultCustomer) {
         const inserted = await pool.query(
           `INSERT INTO store_accounts (id, name, email, phone, role, address, member_level, points, password_hash)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

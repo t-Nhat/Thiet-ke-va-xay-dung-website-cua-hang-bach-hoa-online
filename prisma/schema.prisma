@@ -86,7 +86,7 @@ model Product {
   reviews         Review[]
 
   @@index([categoryId])
-  @@map("products")
+  @@map("prisma_products")
 }
 
 model Order {
@@ -108,7 +108,7 @@ model Order {
   items         OrderItem[]
 
   @@index([userId, createdAt])
-  @@map("orders")
+  @@map("prisma_orders")
 }
 
 model OrderItem {
@@ -122,7 +122,7 @@ model OrderItem {
   quantity    Int
 
   @@index([orderId])
-  @@map("order_items")
+  @@map("prisma_order_items")
 }
 
 model Review {
@@ -136,7 +136,7 @@ model Review {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([productId, createdAt])
-  @@map("reviews")
+  @@map("prisma_reviews")
 }
 
 model Voucher {
@@ -150,5 +150,5 @@ model Voucher {
   active    Boolean      @default(true)
   orders    Order[]
 
-  @@map("vouchers")
+  @@map("prisma_vouchers")
 }

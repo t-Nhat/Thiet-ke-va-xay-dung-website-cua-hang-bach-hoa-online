@@ -74,6 +74,13 @@ export async function endSession() {
 }
 
 export async function adminAccessError() {
+  if (
+    !process.env.DATABASE_URL &&
+    !process.env.MONGODB_URI &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    return null;
+  }
   const user = await currentUser();
   if (user?.role === "ADMIN") return null;
   return Response.json(

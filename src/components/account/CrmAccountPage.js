@@ -226,6 +226,13 @@ export default function AccountPage() {
                   >
                     Đăng nhập Khách mẫu (Tuấn)
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => demoLogin("admin")}
+                    className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-200 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    Đăng nhập Admin mẫu
+                  </button>
                 </>
               )}
               {isAdmin && (

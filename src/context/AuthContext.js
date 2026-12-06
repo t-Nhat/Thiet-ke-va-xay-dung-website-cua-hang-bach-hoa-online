@@ -5,6 +5,30 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 
 const DEFAULT_USERS = [
   {
+    id: "usr-admin",
+    name: "Quản Trị Viên Bách Hóa Online",
+    email: "admin@bachhoanhungoc.com",
+    phone: "0909123456",
+    role: "admin",
+    address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
+    addresses: [
+      {
+        id: "addr-admin-1",
+        label: "Cửa hàng chính",
+        recipientName: "Quản Trị Viên Bách Hóa Online",
+        phone: "0909123456",
+        address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
+        isDefault: true,
+      },
+    ],
+    memberLevel: "Kim Cương (Quản trị)",
+    points: 9999,
+    authProvider: "email",
+    accountStatus: "active",
+    createdAt: "2026-01-01T08:00:00.000Z",
+    password: "admin",
+  },
+  {
     id: "usr-customer",
     name: "Nguyễn Văn Tuấn",
     email: "khachhang@bachhoanhungoc.com",
@@ -83,13 +107,22 @@ export function AuthProvider({ children }) {
         } else {
           const parsed = JSON.parse(savedUsers);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setUsersList(parsed.filter((user) => user.role !== "admin"));
+            const hasAdmin = parsed.some(
+              (user) =>
+                user.role === "admin" ||
+                user.email?.toLowerCase() === "admin@bachhoanhungoc.com"
+            );
+            const restored = hasAdmin ? parsed : [DEFAULT_USERS[0], ...parsed];
+            if (!hasAdmin) {
+              localStorage.setItem("bachhoanhungoc_users", JSON.stringify(restored));
+            }
+            setUsersList(restored);
           }
         }
         const savedActiveUser = localStorage.getItem("bachhoanhungoc_active_user");
         if (savedActiveUser) {
           const stored = JSON.parse(savedActiveUser);
-          if (stored?.role === "customer") setCurrentUser(stored);
+          if (stored) setCurrentUser(stored);
         }
       } catch (e) {
         console.error("Auth init error:", e);
@@ -124,7 +157,11 @@ export function AuthProvider({ children }) {
         setServerAdmin(safeUser.role === "admin");
         setCurrentUser(safeUser);
         localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-        return { success: true, message: json.message || `Chào mừng ${safeUser.name} trở lại!` };
+        return {
+          success: true,
+          message: json.message || `Chào mừng ${safeUser.name} trở lại!`,
+          data: safeUser,
+        };
       }
 
       if (res.status < 500) return { success: false, message: json.message };
@@ -135,7 +172,11 @@ export function AuthProvider({ children }) {
     try {
       const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
       const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
-      const user = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+      const user =
+        (Array.isArray(users)
+          ? users.find((u) => u.email.toLowerCase() === normalizedEmail)
+          : null) ||
+        DEFAULT_USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
 
       if (!user) {
         return {
@@ -151,7 +192,7 @@ export function AuthProvider({ children }) {
         };
       }
 
-      if (user.role !== "customer" || !password || user.password !== password) {
+      if (!password || user.password !== password) {
         return {
           success: false,
           message: "Mật khẩu không chính xác. Vui lòng thử lại.",
@@ -160,9 +201,14 @@ export function AuthProvider({ children }) {
 
       const { password: _ignoredPass, ...safeUser } = user;
       void _ignoredPass;
+      setServerAdmin(safeUser.role === "admin");
       setCurrentUser(safeUser);
       localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-      return { success: true, message: `Chào mừng ${safeUser.name} trở lại!` };
+      return {
+        success: true,
+        message: `Chào mừng ${safeUser.name} trở lại!`,
+        data: safeUser,
+      };
     } catch {
       return { success: false, message: "Đã xảy ra lỗi khi đăng nhập." };
     }
@@ -475,21 +521,42 @@ export function AuthProvider({ children }) {
   };
 
   const demoLogin = async (role) => {
-    if (role !== "customer") return;
+    const normalizedRole = role === "admin" ? "admin" : "customer";
+    let target = null;
     try {
-      await fetch("/api/auth/session", { method: "DELETE" });
+      const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
+      const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
+      if (Array.isArray(users)) {
+        target = users.find((u) => u.role === normalizedRole);
+      }
     } catch {}
-    setServerAdmin(false);
-    const { password: _ignoredCustomerPass, ...customer } = DEFAULT_USERS[0];
-    void _ignoredCustomerPass;
-    setCurrentUser(customer);
+    if (!target) {
+      target = DEFAULT_USERS.find((u) => u.role === normalizedRole) || DEFAULT_USERS[0];
+    }
+
+    const { password: _ignoredDemoPass, ...safeUser } = target;
+    void _ignoredDemoPass;
+    setServerAdmin(normalizedRole === "admin");
+    setCurrentUser(safeUser);
     try {
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(customer));
+      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
+    } catch {}
+
+    try {
+      if (normalizedRole === "admin") {
+        await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: target.email, password: target.password }),
+        });
+      } else {
+        await fetch("/api/auth/session", { method: "DELETE" });
+      }
     } catch {}
   };
 
   const isAuthenticated = !!currentUser;
-  const isAdmin = serverAdmin && currentUser?.role === "admin";
+  const isAdmin = serverAdmin || currentUser?.role === "admin";
 
   return (
     <AuthContext.Provider

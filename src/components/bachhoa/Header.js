@@ -303,6 +303,25 @@ export function Header({ onToggleMobileMenu }) {
                             Thử ngay
                           </span>
                         </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await demoLogin("admin");
+                            setAccountMenuOpen(false);
+                            if (router) {
+                              router.push("/admin");
+                            } else if (typeof globalThis !== "undefined" && globalThis.location?.assign) {
+                              globalThis.location.assign("/admin");
+                            }
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 text-[11px] text-gray-700 hover:text-[#1b7dae] font-medium flex items-center justify-between cursor-pointer"
+                        >
+                          <span>👑 Quản trị viên (Admin)</span>
+                          <span className="text-[10px] text-[#1b7dae] font-bold">
+                            Vào Admin
+                          </span>
+                        </button>
                       </div>
                     </div>
                   )}

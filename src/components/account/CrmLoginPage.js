@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   AlertCircle,
   UserCheck,
+  ShieldCheck,
 } from "lucide-react";
 import { TopHeader } from "@/components/bachhoa/TopHeader";
 import { Header } from "@/components/bachhoa/Header";
@@ -46,19 +47,24 @@ export default function LoginPage() {
 
     if (res.success) {
       setSuccessMessage(res.message);
+      const targetPath = res.data?.role === "admin" ? "/admin" : "/account";
       setTimeout(() => {
-        router.push("/account");
+        router.push(targetPath);
       }, 900);
     } else {
       setErrorMessage(res.message);
     }
   };
 
-  const handleQuickDemo = async () => {
-    await demoLogin("customer");
-    setSuccessMessage("Đăng nhập thành công với tài khoản Khách Hàng Thân Thiết (Tuấn)!");
+  const handleQuickDemo = async (role = "customer") => {
+    await demoLogin(role);
+    setSuccessMessage(
+      role === "admin"
+        ? "Đăng nhập thành công với tài khoản Quản Trị Viên (Admin)!"
+        : "Đăng nhập thành công với tài khoản Khách Hàng Thân Thiết (Tuấn)!"
+    );
     setTimeout(() => {
-      router.push("/account");
+      router.push(role === "admin" ? "/admin" : "/account");
     }, 500);
   };
 
@@ -100,13 +106,20 @@ export default function LoginPage() {
                 <Sparkles className="w-4 h-4 text-[#1b7dae]" />
                 <span>Đăng nhập thử nghiệm nhanh 1 Click:</span>
               </div>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickDemo("customer")}
                   className="py-2.5 px-3 rounded-xl bg-white border border-blue-200 hover:border-blue-400 text-[#1b7dae] hover:bg-blue-50 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <UserCheck className="w-3.5 h-3.5" /> Khách hàng Demo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemo("admin")}
+                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1b7dae] to-[#0284c7] text-white text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-95"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" /> Admin Quản Trị
                 </button>
               </div>
               <p className="text-[10px] text-gray-500 mt-2 text-center">

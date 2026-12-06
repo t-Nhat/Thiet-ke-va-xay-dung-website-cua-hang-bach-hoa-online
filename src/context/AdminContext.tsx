@@ -81,7 +81,33 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setHydrated(true);
     }, 0);
 
-    return () => clearTimeout(timer);
+    let active = true;
+    fetch("/api/vouchers")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !Array.isArray(json?.data) || json.data.length === 0) return;
+        const mapped: AdminVoucher[] = json.data.map((v: any) => ({
+          id: v.id,
+          code: v.code,
+          description: v.description || v.name || "",
+          discountType: v.type === "percent" ? "percent" : "fixed",
+          discountValue: Number(v.value || 0),
+          maxDiscount: v.maxDiscount ? Number(v.maxDiscount) : undefined,
+          minOrderAmount: Number(v.minOrder || 0),
+          usageLimit: Number(v.usageLimit || 100),
+          usedCount: Number(v.usedCount || 0),
+          startDate: String(v.startDate || "2026-01-01").slice(0, 10),
+          endDate: String(v.endDate || "2026-12-31").slice(0, 10),
+          isActive: Boolean(v.isActive),
+        }));
+        setVouchers(mapped);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -172,11 +198,30 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const addVoucher = (input: VoucherInput): AdminVoucher => {
     const newVoucher: AdminVoucher = {
       ...input,
-      id: `voucher-${Date.now()}`,
+      id: `vc-${Date.now()}`,
       code: input.code.trim().toUpperCase(),
       usedCount: input.usedCount ?? 0,
     };
     setVouchers((prev) => [newVoucher, ...prev]);
+    fetch("/api/vouchers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: newVoucher.id,
+        code: newVoucher.code,
+        name: newVoucher.description || `Ưu đãi ${newVoucher.code}`,
+        type: newVoucher.discountType,
+        value: newVoucher.discountValue,
+        maxDiscount: newVoucher.maxDiscount || newVoucher.discountValue,
+        minOrder: newVoucher.minOrderAmount,
+        usageLimit: newVoucher.usageLimit,
+        usedCount: newVoucher.usedCount,
+        startDate: newVoucher.startDate,
+        endDate: newVoucher.endDate,
+        isActive: newVoucher.isActive,
+        description: newVoucher.description,
+      }),
+    }).catch(() => {});
     return newVoucher;
   };
 
@@ -193,18 +238,47 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           : item
       )
     );
+    fetch("/api/vouchers", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id,
+        code: input.code.trim().toUpperCase(),
+        name: input.description || `Ưu đãi ${input.code.trim().toUpperCase()}`,
+        type: input.discountType,
+        value: input.discountValue,
+        maxDiscount: input.maxDiscount || input.discountValue,
+        minOrder: input.minOrderAmount,
+        usageLimit: input.usageLimit,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        isActive: input.isActive,
+        description: input.description,
+      }),
+    }).catch(() => {});
   };
 
   const toggleVoucherStatus = (id: string) => {
+    let nextActive: boolean | undefined;
     setVouchers((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isActive: !item.isActive } : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        nextActive = !item.isActive;
+        return { ...item, isActive: nextActive };
+      })
     );
+    if (nextActive !== undefined) {
+      fetch("/api/vouchers", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isActive: nextActive }),
+      }).catch(() => {});
+    }
   };
 
   const deleteVoucher = (id: string) => {
     setVouchers((prev) => prev.filter((item) => item.id !== id));
+    fetch(`/api/vouchers?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
   };
 
   const resetDemoData = () => {

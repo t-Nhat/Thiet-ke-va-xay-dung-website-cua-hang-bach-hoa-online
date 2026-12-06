@@ -70,8 +70,10 @@ export function VoucherProvider({ children }) {
     }
 
     const now = new Date();
-    const start = new Date(`${vc.startDate}T00:00:00`);
-    const end = new Date(`${vc.endDate}T23:59:59`);
+    const startStr = String(vc.startDate || "2026-01-01").slice(0, 10);
+    const endStr = String(vc.endDate || "2026-12-31").slice(0, 10);
+    const start = new Date(`${startStr}T00:00:00`);
+    const end = new Date(`${endStr}T23:59:59`);
     if (now < start || now > end) {
       return { valid: false, voucher: vc, discount: 0, message: "Mã giảm giá đã hết hạn hoặc chưa bắt đầu." };
     }
@@ -119,8 +121,9 @@ export function VoucherProvider({ children }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, orderTotal }),
       });
-      if (res.ok) {
-        return await res.json();
+      const data = await res.json().catch(() => null);
+      if (data && typeof data.valid === "boolean") {
+        return data;
       }
     } catch {}
     return validateVoucher(code, orderTotal);

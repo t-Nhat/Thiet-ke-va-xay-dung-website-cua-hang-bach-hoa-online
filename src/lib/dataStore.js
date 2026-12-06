@@ -59,7 +59,7 @@ export function evaluateVoucher(voucher, orderTotal) {
       message: "Mã giảm giá đã ngừng hoạt động.",
     };
   }
-  if (voucher.usedCount >= voucher.usageLimit) {
+  if ((voucher.usedCount ?? 0) >= (voucher.usageLimit ?? 999999)) {
     return {
       valid: false,
       voucher,
@@ -71,8 +71,10 @@ export function evaluateVoucher(voucher, orderTotal) {
   }
 
   const now = new Date();
-  const start = new Date(`${voucher.startDate}T00:00:00`);
-  const end = new Date(`${voucher.endDate}T23:59:59`);
+  const startStr = String(voucher.startDate || "2026-01-01").slice(0, 10);
+  const endStr = String(voucher.endDate || "2026-12-31").slice(0, 10);
+  const start = new Date(`${startStr}T00:00:00`);
+  const end = new Date(`${endStr}T23:59:59`);
   if (now < start || now > end) {
     return {
       valid: false,

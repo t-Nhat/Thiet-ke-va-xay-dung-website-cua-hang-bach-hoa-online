@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Ticket, Copy, Check, Search, CheckCircle2, AlertCircle, Tag } from "lucide-react";
+import { useOptionalCart } from "@/context/CartContext";
 
 export function HomeVoucherSection({ vouchers }) {
+  const cartCtx = useOptionalCart();
   const [items, setItems] = useState(vouchers && vouchers.length > 0 ? vouchers : []);
   const [copiedCode, setCopiedCode] = useState("");
   const [checkCode, setCheckCode] = useState("");
@@ -33,26 +35,23 @@ export function HomeVoucherSection({ vouchers }) {
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0) + "₫";
 
-  const handleCopy = (code) => {
-    navigator.clipboard.writeText(code);
-    try {
-      localStorage.setItem("bachhoanhungoc_cart_voucher", code);
-    } catch {}
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode((cur) => (cur === code ? "" : cur)), 2000);
-  };
-
-  const handleCheckVoucher = async (e) => {
-    e.preventDefault();
-    if (!checkCode.trim()) return;
+  const runVoucherCheck = async (rawCode, orderTotalValue = checkOrderTotal) => {
+    const normalized = String(rawCode || "").trim().toUpperCase();
+    if (!normalized) {
+      setCheckResult({
+        valid: false,
+        message: "Vui lòng nhập mã giảm giá hoặc bấm Lưu mã bên dưới để kiểm tra.",
+      });
+      return;
+    }
     setChecking(true);
     try {
       const res = await fetch("/api/vouchers/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          code: checkCode.trim().toUpperCase(),
-          orderTotal: Number(checkOrderTotal) || 0,
+          code: normalized,
+          orderTotal: Number(orderTotalValue) || 0,
         }),
       });
       const json = await res.json();
@@ -62,6 +61,28 @@ export function HomeVoucherSection({ vouchers }) {
     } finally {
       setChecking(false);
     }
+  };
+
+  const handleCopy = (code) => {
+    const clean = String(code || "").trim().toUpperCase();
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(clean).catch(() => {});
+      }
+    } catch {}
+    try {
+      localStorage.setItem("bachhoanhungoc_cart_voucher", clean);
+    } catch {}
+    cartCtx?.setAppliedVoucherCode?.(clean);
+    setCheckCode(clean);
+    setCopiedCode(clean);
+    runVoucherCheck(clean, checkOrderTotal);
+    setTimeout(() => setCopiedCode((cur) => (cur === clean ? "" : cur)), 2000);
+  };
+
+  const handleCheckVoucher = async (e) => {
+    e.preventDefault();
+    await runVoucherCheck(checkCode, checkOrderTotal);
   };
 
   if (items.length === 0) return null;
@@ -153,7 +174,7 @@ export function HomeVoucherSection({ vouchers }) {
 
         {/* Voucher Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {items.slice(0, 4).map((vc) => {
+          {items.slice(0, 8).map((vc) => {
             const remaining = Math.max(0, (vc.usageLimit || 0) - (vc.usedCount || 0));
             const isCopied = copiedCode === vc.code;
 

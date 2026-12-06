@@ -38,6 +38,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       const savedWishlist = readStorage("wishlist_items");
       const savedVoucher = readStorage("cart_voucher");
+      let legacyVoucher: string | null = null;
+      try {
+        legacyVoucher = localStorage.getItem("bachhoanhungoc_cart_voucher");
+      } catch {}
       setCart(
         normalizeCartItems(readStorage("cart_items")).map((item) => ({
           ...item,
@@ -47,7 +51,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setWishlist(Array.isArray(savedWishlist)
         ? [...new Set(savedWishlist.filter((id) => typeof id === "string").map(getCanonicalProductId))]
         : []);
-      setAppliedVoucherCode(typeof savedVoucher === "string" ? savedVoucher : null);
+      setAppliedVoucherCode(
+        typeof savedVoucher === "string"
+          ? savedVoucher
+          : legacyVoucher && legacyVoucher.trim()
+          ? legacyVoucher.trim().toUpperCase()
+          : null
+      );
       setIsHydrated(true);
     });
     return () => { active = false; };
@@ -62,7 +72,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [wishlist, isHydrated]);
 
   useEffect(() => {
-    if (isHydrated) writeStorage("cart_voucher", appliedVoucherCode);
+    if (!isHydrated) return;
+    writeStorage("cart_voucher", appliedVoucherCode);
+    try {
+      if (appliedVoucherCode) {
+        localStorage.setItem("bachhoanhungoc_cart_voucher", appliedVoucherCode);
+      } else {
+        localStorage.removeItem("bachhoanhungoc_cart_voucher");
+      }
+    } catch {}
   }, [appliedVoucherCode, isHydrated]);
 
   const addToCart = (product: Product, quantity = 1, unit?: ProductUnitKey) => {
@@ -149,4 +167,8 @@ export function useCart() {
     throw new Error("useCart must be used within a CartProvider");
   }
   return context;
+}
+
+export function useOptionalCart() {
+  return useContext(CartContext) ?? null;
 }

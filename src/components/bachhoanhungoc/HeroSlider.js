@@ -14,6 +14,16 @@ const FALLBACK_SLIDES = [
     href: "/collections/all",
     badge: "Giá Bình Ổn - Tích Điểm CRM",
   },
+  {
+    id: 2,
+    title: "Đại Tiệc Mì & Gia Vị Giá Sốc - Tiết Kiệm Lên Đến 20%",
+    subtitle:
+      "Mì Hảo Hảo, Simply, Nam Ngư, hạt nêm Knorr, bột ngọt Ajinomoto đóng thùng tiện lợi giá ưu đãi cho mọi gia đình.",
+    image: "/images/hero-banner-2.jpg",
+    buttonText: "XEM FLASH SALE",
+    href: "/collections/all?flashSale=true",
+    badge: "Flash Sale Giờ Vàng Mỗi Ngày",
+  },
 ];
 
 export function HeroSlider({ slides }) {
@@ -25,6 +35,7 @@ export function HeroSlider({ slides }) {
   useEffect(() => {
     if (slides && slides.length > 0) {
       setItems(slides);
+      setCurrent((prev) => (prev >= slides.length ? 0 : prev));
       return;
     }
     let mounted = true;
@@ -45,7 +56,7 @@ export function HeroSlider({ slides }) {
     if (items.length <= 1) return;
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % items.length);
-    }, 5000);
+    }, 4500);
     return () => clearInterval(timer);
   }, [items.length]);
 
@@ -123,7 +134,7 @@ export function HeroSlider({ slides }) {
                 type="button"
                 onClick={prevSlide}
                 aria-label="Slide trước"
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-gray-800 opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white shadow-md flex items-center justify-center text-gray-800 opacity-80 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -131,7 +142,7 @@ export function HeroSlider({ slides }) {
                 type="button"
                 onClick={nextSlide}
                 aria-label="Slide tiếp theo"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-gray-800 opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white shadow-md flex items-center justify-center text-gray-800 opacity-80 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

@@ -45,15 +45,47 @@ export function POST(request: Request) {
         throw invalidInput("Giá trị giỏ hàng vượt quá giới hạn.");
       }
       const user = await getSessionFromRequest(request);
-      return Response.json(
-        await getVoucherAdapter().validateVoucher({
-          code,
-          subtotal,
-          items,
-          shippingFee: calculateShippingFee(subtotal),
-          userId: user?.userId,
-        })
-      );
+      const shippingFee = calculateShippingFee(subtotal);
+      const adapterResult = await getVoucherAdapter().validateVoucher({
+        code,
+        subtotal,
+        items,
+        shippingFee,
+        userId: user?.userId,
+      });
+
+      if (!adapterResult.valid && adapterResult.status === "NOT_FOUND") {
+        const { voucher } = await findVoucherByCodeRepo(code);
+        if (voucher) {
+          const ev = evaluateVoucher(voucher, subtotal);
+          const discountType =
+            voucher.type === "percent"
+              ? "PERCENT"
+              : voucher.type === "freeship"
+              ? "FREE_SHIPPING"
+              : "FIXED";
+          const shippingDiscount = voucher.type === "freeship" && ev.valid ? shippingFee : 0;
+          const discountAmount = voucher.type === "freeship" ? shippingDiscount : ev.discount || 0;
+          const status = ev.valid
+            ? "VALID"
+            : ev.reason === "EXPIRED"
+            ? "EXPIRED"
+            : "INELIGIBLE";
+          return Response.json({
+            valid: ev.valid,
+            status,
+            code: voucher.code,
+            discountType,
+            discountValue: voucher.value || 0,
+            discountAmount,
+            ...(shippingDiscount > 0 ? { shippingDiscount } : {}),
+            minOrderAmount: voucher.minOrder || 0,
+            message: ev.message,
+          });
+        }
+      }
+
+      return Response.json(adapterResult);
     }
 
     // Branch B: Quoc Homepage / OrderTotal voucher validator ({ code, orderTotal })

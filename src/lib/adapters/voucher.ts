@@ -36,6 +36,20 @@ export const DEFAULT_VOUCHERS: Readonly<Record<string, VoucherDefinition>> = {
     minOrderAmount: 300000,
     description: "Giảm 50.000₫ cho đơn từ 300.000₫",
   },
+  TAPHOA20K: {
+    code: "TAPHOA20K",
+    discountType: "FIXED",
+    discountValue: 20000,
+    minOrderAmount: 150000,
+    description: "Giảm trực tiếp 20.000₫ cho đơn hàng từ 150.000₫",
+  },
+  KHACHMOI50K: {
+    code: "KHACHMOI50K",
+    discountType: "FIXED",
+    discountValue: 50000,
+    minOrderAmount: 200000,
+    description: "Ưu đãi khách mới, giảm 50.000₫ cho đơn từ 200.000₫",
+  },
   FREESHIP: {
     code: "FREESHIP",
     discountType: "FREE_SHIPPING",

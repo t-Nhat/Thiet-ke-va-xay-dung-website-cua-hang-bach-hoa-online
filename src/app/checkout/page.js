@@ -36,7 +36,7 @@ import { useVouchers } from "@/context/VoucherContext";
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { cart, totalPrice, clearCart } = useCart();
+  const { cart, totalPrice, clearCart, appliedVoucherCode, setAppliedVoucherCode } = useCart();
   const { currentUser } = useAuth();
   const { createOrder } = useOrders();
   const { vouchers, useVoucher, validateVoucher, checkVoucherApi } = useVouchers();
@@ -98,15 +98,21 @@ function CheckoutContent() {
   // Restore saved voucher if user navigated directly to /checkout
   useEffect(() => {
     if (!voucherFromCart) {
+      if (appliedVoucherCode) {
+        setVoucherInput(appliedVoucherCode);
+        setAppliedVoucher(appliedVoucherCode);
+        return;
+      }
       try {
         const saved = localStorage.getItem("bachhoanhungoc_cart_voucher");
         if (saved) {
           setVoucherInput(saved);
           setAppliedVoucher(saved);
+          setAppliedVoucherCode?.(saved);
         }
       } catch (e) {}
     }
-  }, [voucherFromCart]);
+  }, [voucherFromCart, appliedVoucherCode]);
 
   // Re-validate voucher whenever appliedVoucher, vouchers catalog, or totalPrice changes
   useEffect(() => {
@@ -128,8 +134,10 @@ function CheckoutContent() {
     const now = new Date();
     return vouchers.filter((v) => {
       if (!v.isActive || v.usedCount >= v.usageLimit) return false;
-      const start = new Date(v.startDate);
-      const end = new Date(v.endDate + "T23:59:59");
+      const startStr = String(v.startDate || "2026-01-01").slice(0, 10);
+      const endStr = String(v.endDate || "2026-12-31").slice(0, 10);
+      const start = new Date(`${startStr}T00:00:00`);
+      const end = new Date(`${endStr}T23:59:59`);
       return now >= start && now <= end;
     });
   }, [vouchers]);
@@ -144,6 +152,7 @@ function CheckoutContent() {
       setVoucherInput(clean);
       setDiscountAmount(result.discount);
       setIsFreeShipVoucher(result.voucher?.type === "freeship");
+      setAppliedVoucherCode?.(clean);
       try {
         localStorage.setItem("bachhoanhungoc_cart_voucher", clean);
       } catch (e) {}
@@ -158,6 +167,7 @@ function CheckoutContent() {
     setDiscountAmount(0);
     setIsFreeShipVoucher(false);
     setVoucherError("");
+    setAppliedVoucherCode?.(null);
     try {
       localStorage.removeItem("bachhoanhungoc_cart_voucher");
     } catch (e) {}
@@ -203,7 +213,9 @@ function CheckoutContent() {
   )}`;
 
   const copyToClipboard = (text, fieldKey) => {
-    navigator.clipboard.writeText(text);
+    try {
+      navigator.clipboard?.writeText?.(text)?.catch?.(() => {});
+    } catch {}
     setCopiedField(fieldKey);
     setTimeout(() => setCopiedField((cur) => (cur === fieldKey ? "" : cur)), 2000);
   };
@@ -213,6 +225,8 @@ function CheckoutContent() {
     const orderItems = cart.map((item) => ({
       product: item.product,
       quantity: item.quantity,
+      unitPrice: Number(item.unitPrice ?? item.product.price ?? 0),
+      selectedUnit: item.selectedUnit,
     }));
 
     try {
@@ -703,26 +717,31 @@ function CheckoutContent() {
 
                   {/* Cart Items Preview */}
                   <div className="max-h-56 overflow-y-auto space-y-3 pr-1 divide-y divide-gray-100 text-xs">
-                    {cart.map((item) => (
-                      <div key={item.product.id} className="pt-2 flex items-center gap-3">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-12 h-12 object-contain rounded-lg border border-gray-200 shrink-0 p-0.5 bg-gray-50"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-gray-800 line-clamp-1">
-                            {item.product.name}
-                          </h4>
-                          <div className="text-[11px] text-gray-400">
-                            {item.product.unit ? `ĐVT: ${item.product.unit}` : ""} • SL: x{item.quantity}
+                    {cart.map((item) => {
+                      const lineKey = item.lineKey || item.product.id;
+                      const unitPrice = Number(item.unitPrice ?? item.product.price ?? 0);
+                      const unitDisplay = item.unitLabel || item.product.unit;
+                      return (
+                        <div key={lineKey} className="pt-2 flex items-center gap-3">
+                          <img
+                            src={item.product.image}
+                            alt={item.product.name}
+                            className="w-12 h-12 object-contain rounded-lg border border-gray-200 shrink-0 p-0.5 bg-gray-50"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-semibold text-gray-800 line-clamp-1">
+                              {item.product.name}
+                            </h4>
+                            <div className="text-[11px] text-gray-400">
+                              {unitDisplay ? `ĐVT: ${unitDisplay}` : ""} • SL: x{item.quantity}
+                            </div>
+                          </div>
+                          <div className="font-bold text-gray-900 text-right">
+                            {formatPrice(unitPrice * item.quantity)}
                           </div>
                         </div>
-                        <div className="font-bold text-gray-900 text-right">
-                          {formatPrice(item.product.price * item.quantity)}
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Direct Voucher Entry on Checkout */}

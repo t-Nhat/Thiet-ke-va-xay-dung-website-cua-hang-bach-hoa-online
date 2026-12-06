@@ -28,7 +28,16 @@ import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
 export default function CartPage() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { cart, removeFromCart, updateQuantity, clearCart, totalPrice, totalItems } = useCart();
+  const {
+    cart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    totalPrice,
+    totalItems,
+    appliedVoucherCode,
+    setAppliedVoucherCode,
+  } = useCart();
   const { vouchers, validateVoucher, checkVoucherApi } = useVouchers();
 
   const [voucherCode, setVoucherCode] = useState("");
@@ -41,14 +50,20 @@ export default function CartPage() {
 
   // Restore saved voucher session (FR05 session persistence)
   useEffect(() => {
+    if (appliedVoucherCode) {
+      setVoucherCode(appliedVoucherCode);
+      setVoucherApplied(appliedVoucherCode);
+      return;
+    }
     try {
       const savedVoucher = localStorage.getItem("bachhoanhungoc_cart_voucher");
       if (savedVoucher) {
         setVoucherCode(savedVoucher);
         setVoucherApplied(savedVoucher);
+        setAppliedVoucherCode?.(savedVoucher);
       }
     } catch (e) {}
-  }, []);
+  }, [appliedVoucherCode]);
 
   // Dynamically re-validate voucher whenever cart total or voucher catalog updates
   useEffect(() => {
@@ -75,8 +90,10 @@ export default function CartPage() {
     const now = new Date();
     return vouchers.filter((v) => {
       if (!v.isActive || v.usedCount >= v.usageLimit) return false;
-      const start = new Date(v.startDate);
-      const end = new Date(v.endDate + "T23:59:59");
+      const startStr = String(v.startDate || "2026-01-01").slice(0, 10);
+      const endStr = String(v.endDate || "2026-12-31").slice(0, 10);
+      const start = new Date(`${startStr}T00:00:00`);
+      const end = new Date(`${endStr}T23:59:59`);
       return now >= start && now <= end;
     });
   }, [vouchers]);
@@ -98,6 +115,7 @@ export default function CartPage() {
       setVoucherApplied(code);
       setVoucherCode(code);
       setIsFreeship(result.voucher?.type === "freeship");
+      setAppliedVoucherCode?.(code);
       try {
         localStorage.setItem("bachhoanhungoc_cart_voucher", code);
       } catch (e) {}
@@ -106,6 +124,7 @@ export default function CartPage() {
       setDiscountAmount(0);
       setVoucherApplied("");
       setIsFreeship(false);
+      setAppliedVoucherCode?.(null);
       try {
         localStorage.removeItem("bachhoanhungoc_cart_voucher");
       } catch (e) {}
@@ -123,6 +142,7 @@ export default function CartPage() {
     setVoucherApplied("");
     setVoucherError("");
     setIsFreeship(false);
+    setAppliedVoucherCode?.(null);
     try {
       localStorage.removeItem("bachhoanhungoc_cart_voucher");
     } catch (e) {}
@@ -224,12 +244,15 @@ export default function CartPage() {
                 {/* Items Table / Cards */}
                 <div className="bg-white rounded-3xl border border-gray-100 shadow-xs divide-y divide-gray-100 overflow-hidden">
                   {cart.map((item) => {
+                    const lineKey = item.lineKey || item.product.id;
+                    const unitPrice = Number(item.unitPrice ?? item.product.price ?? 0);
+                    const unitDisplay = item.unitLabel || item.product.unit;
                     const maxStock = typeof item.product.stock === "number" ? item.product.stock : 999;
                     const atLimit = item.quantity >= maxStock;
 
                     return (
                       <div
-                        key={item.product.id}
+                        key={lineKey}
                         className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-gray-50/50 transition-colors"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
@@ -254,9 +277,9 @@ export default function CartPage() {
                               {item.product.name}
                             </Link>
                             <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-gray-500">
-                              {item.product.unit && (
+                              {unitDisplay && (
                                 <span>
-                                  ĐVT: <strong>{item.product.unit}</strong>
+                                  ĐVT: <strong>{unitDisplay}</strong>
                                 </span>
                               )}
                               {typeof item.product.stock === "number" && (
@@ -266,7 +289,7 @@ export default function CartPage() {
                               )}
                             </div>
                             <div className="text-xs sm:text-sm font-extrabold text-[#df4c00] mt-1">
-                              {formatPrice(item.product.price)}
+                              {formatPrice(unitPrice)}
                             </div>
                           </div>
                         </div>
@@ -277,7 +300,7 @@ export default function CartPage() {
                             <div className="flex items-center border border-gray-200 rounded-xl bg-white overflow-hidden shadow-2xs">
                               <button
                                 type="button"
-                                onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                                onClick={() => updateQuantity(lineKey, item.quantity - 1)}
                                 className="px-2.5 py-1.5 text-gray-600 hover:bg-gray-100 cursor-pointer"
                               >
                                 <Minus className="w-3.5 h-3.5" />
@@ -288,7 +311,7 @@ export default function CartPage() {
                               <button
                                 type="button"
                                 disabled={atLimit}
-                                onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                                onClick={() => updateQuantity(lineKey, item.quantity + 1)}
                                 className="px-2.5 py-1.5 text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                 title={atLimit ? "Đã đạt giới hạn tồn kho" : "Tăng số lượng"}
                               >
@@ -306,14 +329,14 @@ export default function CartPage() {
                           <div className="text-right min-w-[85px]">
                             <span className="text-xs text-gray-400 block sm:hidden">Thành tiền:</span>
                             <span className="font-extrabold text-sm sm:text-base text-gray-900">
-                              {formatPrice(item.product.price * item.quantity)}
+                              {formatPrice(unitPrice * item.quantity)}
                             </span>
                           </div>
 
                           {/* Remove Button */}
                           <button
                             type="button"
-                            onClick={() => removeFromCart(item.product.id)}
+                            onClick={() => removeFromCart(lineKey)}
                             className="text-gray-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
                             title="Xóa sản phẩm"
                           >

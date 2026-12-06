@@ -11,22 +11,21 @@ import {
   Eye,
   EyeOff,
   Sparkles,
-  ShieldCheck,
   CheckCircle2,
   AlertCircle,
   UserCheck,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, demoLogin, isAuthenticated, currentUser } = useAuth();
+  const { login, demoLogin } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [email, setEmail] = useState("");
@@ -55,16 +54,12 @@ export default function LoginPage() {
     }
   };
 
-  const handleQuickDemo = (role) => {
-    demoLogin(role);
-    setSuccessMessage(
-      role === "admin"
-        ? "Đăng nhập thành công với tài khoản Quản Trị Viên (Admin)!"
-        : "Đăng nhập thành công với tài khoản Khách Hàng Thân Thiết (Tuấn)!"
-    );
+  const handleQuickDemo = async () => {
+    await demoLogin("customer");
+    setSuccessMessage("Đăng nhập thành công với tài khoản Khách Hàng Thân Thiết (Tuấn)!");
     setTimeout(() => {
-      router.push(role === "admin" ? "/admin" : "/account");
-    }, 700);
+      router.push("/account");
+    }, 500);
   };
 
   return (
@@ -105,20 +100,13 @@ export default function LoginPage() {
                 <Sparkles className="w-4 h-4 text-[#1b7dae]" />
                 <span>Đăng nhập thử nghiệm nhanh 1 Click:</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickDemo("customer")}
                   className="py-2.5 px-3 rounded-xl bg-white border border-blue-200 hover:border-blue-400 text-[#1b7dae] hover:bg-blue-50 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <UserCheck className="w-3.5 h-3.5" /> Khách hàng Demo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo("admin")}
-                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1b7dae] to-[#0284c7] text-white text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-95"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" /> Admin Quản Trị
                 </button>
               </div>
               <p className="text-[10px] text-gray-500 mt-2 text-center">

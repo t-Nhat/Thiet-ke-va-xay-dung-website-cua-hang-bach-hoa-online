@@ -10,7 +10,7 @@ import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
 const ORDERS_FILE = path.join(process.cwd(), ".data", "orders.json");
 
-async function readLocalOrders(): Promise<any[]> {
+async function readLocalOrders(): Promise<Record<string, unknown>[]> {
   try {
     const raw = await fs.readFile(ORDERS_FILE, "utf8");
     const parsed = JSON.parse(raw);
@@ -19,7 +19,7 @@ async function readLocalOrders(): Promise<any[]> {
   return [...INITIAL_GROCERY_ORDERS];
 }
 
-async function writeLocalOrders(items: any[]) {
+async function writeLocalOrders(items: Record<string, unknown>[]) {
   try {
     await fs.mkdir(path.dirname(ORDERS_FILE), { recursive: true });
     await fs.writeFile(ORDERS_FILE, JSON.stringify(items, null, 2), "utf8");
@@ -42,7 +42,7 @@ export function GET(request: Request) {
       if (process.env.MONGODB_URI) {
         try {
           await connectToDatabase();
-          const filter: Record<string, any> = {};
+          const filter: Record<string, unknown> = {};
           if (code) filter.code = code.trim().toUpperCase();
           if (phone) {
             filter.$or = [
@@ -50,10 +50,16 @@ export function GET(request: Request) {
               { "recipientInfo.senderPhone": { $regex: phone, $options: "i" } },
             ];
           }
-          const docs = await (OrderModel as any).find(filter).sort({ createdAt: -1 });
+          type OrderDocLike = { _id: { toString(): string }; toObject(): object };
+          type OrderFindRepo = {
+            find(filter: Record<string, unknown>): {
+              sort(sort: Record<string, number>): Promise<OrderDocLike[]>;
+            };
+          };
+          const docs = await (OrderModel as unknown as OrderFindRepo).find(filter).sort({ createdAt: -1 });
           if (docs.length > 0 || code || phone) {
             return NextResponse.json({
-              data: docs.map((o: any) => ({ id: o._id.toString(), ...o.toObject() })),
+              data: docs.map((o) => ({ id: o._id.toString(), ...o.toObject() })),
               source: "mongodb",
             });
           }
@@ -67,11 +73,16 @@ export function GET(request: Request) {
       }
       if (phone) {
         const cleanPhone = phone.replace(/\D/g, "");
-        local = local.filter(
-          (o) =>
-            String(o.recipientInfo?.recipientPhone || "").includes(cleanPhone) ||
-            String(o.recipientInfo?.senderPhone || "").includes(cleanPhone)
-        );
+        local = local.filter((o) => {
+          const info = (o.recipientInfo || {}) as {
+            recipientPhone?: unknown;
+            senderPhone?: unknown;
+          };
+          return (
+            String(info.recipientPhone || "").includes(cleanPhone) ||
+            String(info.senderPhone || "").includes(cleanPhone)
+          );
+        });
       }
       return NextResponse.json({ data: local, source: "fallback_store" });
     }

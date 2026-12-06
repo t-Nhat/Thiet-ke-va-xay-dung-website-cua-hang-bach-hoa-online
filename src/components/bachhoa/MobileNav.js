@@ -4,10 +4,12 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Menu, ShoppingBag, User, X, ChevronRight, Search, Package } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { GROCERY_CATEGORIES } from "@/data/groceryData";
 
 export function MobileNav({ isMobileMenuOpen, setIsMobileMenuOpen }) {
   const { totalItems } = useCart();
+  const { isAdmin } = useAuth();
   const [catExpanded, setCatExpanded] = useState(true);
 
   return (
@@ -150,13 +152,15 @@ export function MobileNav({ isMobileMenuOpen, setIsMobileMenuOpen }) {
                 📦 Tra cứu tiến độ đơn hàng
               </Link>
 
-              <Link
-                href="/admin"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block py-2 font-bold text-blue-800 bg-blue-50 px-3 rounded-xl hover:bg-blue-100"
-              >
-                ⭐ Quản Trị Bách Hóa (Admin)
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="block py-2 font-bold text-blue-800 bg-blue-50 px-3 rounded-xl hover:bg-blue-100"
+                >
+                  ⭐ Quản Trị Bách Hóa (Admin)
+                </Link>
+              )}
             </div>
 
             {/* Footer Hotline */}

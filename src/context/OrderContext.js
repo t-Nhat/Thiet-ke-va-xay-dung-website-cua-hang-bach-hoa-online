@@ -112,7 +112,13 @@ export function OrderProvider({ children }) {
   };
 
   useEffect(() => {
-    fetchOrders();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void fetchOrders();
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveOrders = (updatedOrders) => {

@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { ChevronDown, LayoutDashboard, Search, Flame, ShoppingCart } from "lucide-react";
 import { GROCERY_CATEGORIES } from "@/data/groceryData";
 import { MEGA_MENU_CATEGORIES } from "@/data/mockData";
 
 export function Navbar() {
+  const { isAdmin } = useAuth();
   const [catDropdownOpen, setCatDropdownOpen] = useState(false);
 
   return (
@@ -145,15 +147,17 @@ export function Navbar() {
           </li>
 
           {/* Trang Quản Trị Admin */}
-          <li className="ml-auto">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 py-1.5 px-3.5 bg-gradient-to-r from-[#1b7dae] to-[#0284c7] hover:from-[#15638c] hover:to-[#0369a1] text-white rounded-full font-bold text-xs shadow-xs transition-all hover:scale-105"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Quản Trị Bách Hóa</span>
-            </Link>
-          </li>
+          {isAdmin && (
+            <li className="ml-auto">
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 py-1.5 px-3.5 bg-gradient-to-r from-[#1b7dae] to-[#0284c7] hover:from-[#15638c] hover:to-[#0369a1] text-white rounded-full font-bold text-xs shadow-xs transition-all hover:scale-105"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Quản Trị Bách Hóa</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
     </nav>

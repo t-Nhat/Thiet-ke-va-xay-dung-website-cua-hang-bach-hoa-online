@@ -14,8 +14,13 @@ export function FlashSaleSection({ products }) {
 
   useEffect(() => {
     if (products && products.length > 0) {
-      setItems(products);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (active) setItems(products);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

@@ -1,3 +1,4 @@
+import { currentUser } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
@@ -5,9 +6,18 @@ import mongoose from "mongoose";
 
 export async function PUT(request) {
   try {
+    const actor = await currentUser();
+    if (!actor) return NextResponse.json({ success: false }, { status: 401 });
     await connectToDatabase();
     const body = await request.json();
     const { id, email, name, phone, address, points, memberLevel } = body;
+
+    if (
+      actor.role !== "ADMIN" &&
+      ((id && id !== actor.id) || (email && email.trim().toLowerCase() !== actor.email))
+    ) {
+      return NextResponse.json({ success: false }, { status: 403 });
+    }
 
     if (!id && !email) {
       return NextResponse.json(
@@ -20,8 +30,8 @@ export async function PUT(request) {
     if (name) updateFields.name = name.trim();
     if (phone) updateFields.phone = phone.trim();
     if (address !== undefined) updateFields.address = address.trim();
-    if (typeof points === "number") updateFields.points = points;
-    if (memberLevel) updateFields.memberLevel = memberLevel;
+    if (actor.role === "ADMIN" && typeof points === "number") updateFields.points = points;
+    if (actor.role === "ADMIN" && memberLevel) updateFields.memberLevel = memberLevel;
 
     let updatedUser = null;
     if (id && mongoose.Types.ObjectId.isValid(id)) {

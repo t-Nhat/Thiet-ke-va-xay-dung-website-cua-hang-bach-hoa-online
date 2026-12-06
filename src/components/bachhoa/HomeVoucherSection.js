@@ -12,8 +12,13 @@ export function HomeVoucherSection({ vouchers }) {
 
   useEffect(() => {
     if (vouchers && vouchers.length > 0) {
-      setItems(vouchers);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (active) setItems(vouchers);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/vouchers?activeOnly=true")

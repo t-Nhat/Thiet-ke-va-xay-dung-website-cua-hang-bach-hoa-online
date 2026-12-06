@@ -16,12 +16,12 @@ import {
   Check,
 } from "lucide-react";
 import { CartProvider, useCart } from "@/context/CartContext";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useProduct, useProductList } from "@/hooks/useProductData";
 import { resolveCartUnit } from "@/types/cart";
 import { getProductSlug, getProductStock, type ProductUnitKey, type StoreProduct } from "@/types/product";
@@ -175,32 +175,31 @@ function ProductDetailContent({
 
             {/* Quy cách lựa chọn */}
             {Boolean(product.variants?.length) && (
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-700 uppercase">
-                Quy cách đóng gói:
-              </label>
-              <div className="flex items-center gap-3">
-                {product.variants?.map((option) => (
-                <button
-                  key={option.unit}
-                  type="button"
-                  aria-pressed={selectedUnit === option.unit}
-                  onClick={() => {
-                    setSelectedUnit(option.unit);
-                    setQuantity(1);
-                    setAdded(false);
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
-                    selectedUnit === option.unit
-                      ? "border-[#1b7dae] bg-blue-50/50 text-[#1b7dae]"
-                      : "border-gray-200 text-gray-700 hover:border-gray-300"
-                  }`}
-                >
-                  {option.label} ({formatPrice(option.price)})
-                </button>
-                ))}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-700 uppercase">
+                  Quy cách đóng gói:
+                </label>
+                <div className="flex items-center gap-3">
+                  {product.variants?.map((option) => (
+                    <button
+                      key={option.unit}
+                      type="button"
+                      aria-pressed={selectedUnit === option.unit}
+                      onClick={() => {
+                        setSelectedUnit(option.unit);
+                        setQuantity(1);
+                        setAdded(false);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${selectedUnit === option.unit
+                          ? "border-[#1b7dae] bg-blue-50/50 text-[#1b7dae]"
+                          : "border-gray-200 text-gray-700 hover:border-gray-300"
+                        }`}
+                    >
+                      {option.label} ({formatPrice(option.price)})
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
             )}
 
             {/* Quantity */}
@@ -250,11 +249,10 @@ function ProductDetailContent({
 
               <button
                 onClick={() => toggleWishlist(product.id)}
-                className={`px-4 py-3.5 border rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-colors cursor-pointer ${
-                  isFavorited
+                className={`px-4 py-3.5 border rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-colors cursor-pointer ${isFavorited
                     ? "border-rose-300 bg-rose-50 text-rose-600"
                     : "border-gray-200 text-gray-700 hover:bg-gray-50"
-                }`}
+                  }`}
               >
                 <Heart className={`w-4 h-4 ${isFavorited ? "fill-rose-500" : ""}`} />
                 <span>{isFavorited ? "Đã thích" : "Yêu thích"}</span>

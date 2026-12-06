@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Search as SearchIcon, ShoppingCart } from "lucide-react";
 import { CartProvider, useCart } from "@/context/CartContext";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useProductList } from "@/hooks/useProductData";
 import { getProductSlug } from "@/types/product";
 

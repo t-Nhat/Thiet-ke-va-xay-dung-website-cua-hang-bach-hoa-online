@@ -1,3 +1,5 @@
+import { hashPassword } from "@/lib/db/password.mjs";
+import { startMongoSession } from "@/lib/mongoSession";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
@@ -30,13 +32,14 @@ export async function POST(request) {
       name: name.trim(),
       email: normalizedEmail,
       phone: phone ? phone.trim() : "",
-      password: password, // In production, hash with bcrypt
+      password: await hashPassword(password),
       address: address ? address.trim() : "",
       role: "customer",
       memberLevel: "Thành viên Mới",
       points: 50,
     });
 
+    if (!process.env.DATABASE_URL) await startMongoSession(newUser._id);
     const safeUser = {
       id: newUser._id.toString(),
       name: newUser.name,

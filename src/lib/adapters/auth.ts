@@ -141,9 +141,17 @@ interface AuthGlobalState {
 
 const defaultAuthAdapter: AuthSessionAdapter = {
   async getSession(request) {
-    if (process.env.NODE_ENV === "test" ||
-        (process.env.NODE_ENV === "development" && process.env.ENABLE_DEMO_AUTH === "true")) {
-      return headerAndCookieAuthAdapter.getSession(request);
+    if (process.env.NODE_ENV === "test") return headerAndCookieAuthAdapter.getSession(request);
+    const { sessionCookie, sessionUser } = await import("@/lib/auth");
+    const token = parseCookieMap(request.headers.get("cookie")).get(sessionCookie);
+    const user = await sessionUser(token);
+    if (user) {
+      return {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role === "ADMIN" ? "admin" : "customer",
+      };
     }
     return null;
   },

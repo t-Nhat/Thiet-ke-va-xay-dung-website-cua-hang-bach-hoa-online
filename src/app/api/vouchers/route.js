@@ -1,3 +1,4 @@
+import { adminAccessError } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import {
   listVouchersRepo,
@@ -55,6 +56,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const denied = await adminAccessError();
+  if (denied) return denied;
   try {
     const body = await request.json();
 
@@ -81,6 +84,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const denied = await adminAccessError();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { id, code, ...updates } = body;
@@ -109,6 +114,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const denied = await adminAccessError();
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id");

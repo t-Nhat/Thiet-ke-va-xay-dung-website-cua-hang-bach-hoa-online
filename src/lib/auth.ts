@@ -34,8 +34,14 @@ export async function setSessionCookie(token: string, expires: Date) {
 }
 
 export async function sessionUser(token?: string) {
-  if (!process.env.DATABASE_URL || !token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   try {
+    if (!process.env.DATABASE_URL) {
+      const { findMongoSession } = await import("./mongoSession");
+      const user = await findMongoSession(digest(token));
+      if (!user) return null;
+      return { ...user, id: String(user.id), email: String(user.email), name: String(user.name) };
+    }
     const session = await db.session.findFirst({
       where: { tokenHash: digest(token), expiresAt: { gt: new Date() } },
       select: { user: { select: publicProfile } },
@@ -58,5 +64,20 @@ export async function endSession() {
       await db.session.deleteMany({ where: { tokenHash: digest(token) } });
     } catch {}
   }
+  if (token && !process.env.DATABASE_URL) {
+    try {
+      const { revokeMongoSession } = await import("./mongoSession");
+      await revokeMongoSession(digest(token));
+    } catch {}
+  }
   jar.delete(sessionCookie);
+}
+
+export async function adminAccessError() {
+  const user = await currentUser();
+  if (user?.role === "ADMIN") return null;
+  return Response.json(
+    { success: false, error: "Yêu cầu quyền quản trị." },
+    { status: user ? 403 : 401 }
+  );
 }

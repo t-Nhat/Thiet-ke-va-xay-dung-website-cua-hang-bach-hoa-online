@@ -15,11 +15,11 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { useOrders } from "@/context/OrderContext";
 
 const PAYMENT_LABELS = {
@@ -98,11 +98,10 @@ function SuccessContent() {
               <div className="flex items-center justify-between">
                 <span className="text-gray-500">Trạng thái thanh toán:</span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                    order.paymentStatus === "paid"
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${order.paymentStatus === "paid"
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-amber-100 text-amber-800"
-                  }`}
+                    }`}
                 >
                   {order.paymentStatus === "paid" ? "Đã thanh toán" : "Chờ thanh toán khi nhận"}
                 </span>

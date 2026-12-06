@@ -19,9 +19,15 @@ export function NoodleSection({ products, banner }) {
 
   useEffect(() => {
     if (products && products.length > 0) {
-      setItems(products);
-      if (banner) setBannerInfo(banner);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setItems(products);
+        if (banner) setBannerInfo(banner);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

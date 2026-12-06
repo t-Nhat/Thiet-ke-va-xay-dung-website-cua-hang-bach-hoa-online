@@ -18,12 +18,12 @@ import {
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useVouchers } from "@/context/VoucherContext";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 
 export default function CartPage() {
   const router = useRouter();
@@ -50,39 +50,53 @@ export default function CartPage() {
 
   // Restore saved voucher session (FR05 session persistence)
   useEffect(() => {
-    if (appliedVoucherCode) {
-      setVoucherCode(appliedVoucherCode);
-      setVoucherApplied(appliedVoucherCode);
-      return;
-    }
-    try {
-      const savedVoucher = localStorage.getItem("bachhoanhungoc_cart_voucher");
-      if (savedVoucher) {
-        setVoucherCode(savedVoucher);
-        setVoucherApplied(savedVoucher);
-        setAppliedVoucherCode?.(savedVoucher);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (appliedVoucherCode) {
+        setVoucherCode(appliedVoucherCode);
+        setVoucherApplied(appliedVoucherCode);
+        return;
       }
-    } catch (e) {}
+      try {
+        const savedVoucher = localStorage.getItem("bachhoanhungoc_cart_voucher");
+        if (savedVoucher) {
+          setVoucherCode(savedVoucher);
+          setVoucherApplied(savedVoucher);
+          setAppliedVoucherCode?.(savedVoucher);
+        }
+      } catch {}
+    });
+    return () => {
+      active = false;
+    };
   }, [appliedVoucherCode]);
 
   // Dynamically re-validate voucher whenever cart total or voucher catalog updates
   useEffect(() => {
     if (!voucherApplied) return;
-    if (totalPrice <= 0) {
-      setDiscountAmount(0);
-      setIsFreeship(false);
-      return;
-    }
-    const result = validateVoucher(voucherApplied, totalPrice);
-    if (result.valid) {
-      setDiscountAmount(result.discount);
-      setIsFreeship(result.voucher?.type === "freeship");
-      setVoucherError("");
-    } else {
-      setDiscountAmount(0);
-      setIsFreeship(false);
-      setVoucherError(result.message);
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (totalPrice <= 0) {
+        setDiscountAmount(0);
+        setIsFreeship(false);
+        return;
+      }
+      const result = validateVoucher(voucherApplied, totalPrice);
+      if (result.valid) {
+        setDiscountAmount(result.discount);
+        setIsFreeship(result.voucher?.type === "freeship");
+        setVoucherError("");
+      } else {
+        setDiscountAmount(0);
+        setIsFreeship(false);
+        setVoucherError(result.message);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [totalPrice, voucherApplied, vouchers]);
 
   // Dynamic list of currently active & valid vouchers from VoucherContext
@@ -118,7 +132,7 @@ export default function CartPage() {
       setAppliedVoucherCode?.(code);
       try {
         localStorage.setItem("bachhoanhungoc_cart_voucher", code);
-      } catch (e) {}
+      } catch (e) { }
     } else {
       setVoucherError(result.message);
       setDiscountAmount(0);
@@ -127,7 +141,7 @@ export default function CartPage() {
       setAppliedVoucherCode?.(null);
       try {
         localStorage.removeItem("bachhoanhungoc_cart_voucher");
-      } catch (e) {}
+      } catch (e) { }
     }
   };
 
@@ -145,7 +159,7 @@ export default function CartPage() {
     setAppliedVoucherCode?.(null);
     try {
       localStorage.removeItem("bachhoanhungoc_cart_voucher");
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const finalTotal = Math.max(0, totalPrice - discountAmount + (qualifiesFreeShip ? 0 : shippingFee));
@@ -401,13 +415,12 @@ export default function CartPage() {
                             <div
                               key={vc.id}
                               onClick={() => applyCode(vc.code)}
-                              className={`p-2.5 rounded-xl border text-[11px] cursor-pointer transition-all flex items-center justify-between gap-2 ${
-                                isSelected
+                              className={`p-2.5 rounded-xl border text-[11px] cursor-pointer transition-all flex items-center justify-between gap-2 ${isSelected
                                   ? "border-emerald-500 bg-emerald-50/70"
                                   : eligible
-                                  ? "border-blue-200 bg-blue-50/40 hover:border-[#1b7dae]"
-                                  : "border-gray-200 bg-gray-50 opacity-75 hover:opacity-100"
-                              }`}
+                                    ? "border-blue-200 bg-blue-50/40 hover:border-[#1b7dae]"
+                                    : "border-gray-200 bg-gray-50 opacity-75 hover:opacity-100"
+                                }`}
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
@@ -425,11 +438,10 @@ export default function CartPage() {
                                 </div>
                               </div>
                               <span
-                                className={`shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] ${
-                                  isSelected
+                                className={`shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] ${isSelected
                                     ? "bg-emerald-600 text-white"
                                     : "bg-white text-[#1b7dae] border border-blue-200"
-                                }`}
+                                  }`}
                               >
                                 {isSelected ? "Đang dùng" : "Chọn"}
                               </span>

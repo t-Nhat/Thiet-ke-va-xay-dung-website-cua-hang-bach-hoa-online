@@ -2,13 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { Heart, Search, ShoppingBag, Clock, LayoutDashboard, Truck } from "lucide-react";
+import { Heart, Search, Clock, LayoutDashboard, Truck } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 
 export function TopHeader() {
   const { wishlistCount } = useCart();
-  const { isAdmin, currentUser } = useAuth();
+  const { isAdmin } = useAuth();
 
   return (
     <div className="hidden lg:block bg-gradient-to-r from-[#145d82] via-[#1b7dae] to-[#0284c7] text-white text-[12px] py-1.5 z-40 relative shadow-xs">
@@ -36,13 +36,15 @@ export function TopHeader() {
             <span>Tra cứu đơn hàng</span>
           </Link>
 
-          <Link
-            href="/admin"
-            className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#1b7dae] transition-all font-semibold text-[11px] shadow-xs"
-          >
-            <LayoutDashboard className="w-3 h-3" />
-            <span>Quản Trị Admin</span>
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#1b7dae] transition-all font-semibold text-[11px] shadow-xs"
+            >
+              <LayoutDashboard className="w-3 h-3" />
+              <span>Quản Trị Admin</span>
+            </Link>
+          )}
 
           <Link
             href="/san-pham-yeu-thich"

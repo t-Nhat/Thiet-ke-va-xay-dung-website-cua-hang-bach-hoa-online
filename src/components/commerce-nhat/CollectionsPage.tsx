@@ -4,12 +4,12 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { ChevronRight, ShoppingCart, Filter, ArrowUpDown } from "lucide-react";
 import { CartProvider, useCart } from "@/context/CartContext";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { MEGA_MENU_CATEGORIES } from "@/data/mockData";
 import { useProductList } from "@/hooks/useProductData";
 import { getProductSlug } from "@/types/product";
@@ -107,11 +107,10 @@ function CollectionsAllContent({
                 <li>
                   <button
                     onClick={() => setSelectedCategory("all")}
-                    className={`w-full text-left py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
-                      selectedCategory === "all"
+                    className={`w-full text-left py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${selectedCategory === "all"
                         ? "bg-[#1b7dae] text-white font-semibold"
                         : "text-gray-700 hover:text-[#1b7dae] hover:bg-gray-100"
-                    }`}
+                      }`}
                   >
                     Tất cả danh mục
                   </button>
@@ -120,11 +119,10 @@ function CollectionsAllContent({
                   <li key={idx}>
                     <button
                       onClick={() => setSelectedCategory(cat.title)}
-                      className={`w-full text-left py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${
-                        selectedCategory === cat.title
+                      className={`w-full text-left py-1.5 px-2 rounded-lg transition-colors cursor-pointer ${selectedCategory === cat.title
                           ? "bg-[#1b7dae] text-white font-semibold"
                           : "text-gray-700 hover:text-[#1b7dae] hover:bg-gray-100"
-                      }`}
+                        }`}
                     >
                       {cat.title}
                     </button>

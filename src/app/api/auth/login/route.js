@@ -1,3 +1,5 @@
+import { hashPassword, verifyPassword } from "@/lib/db/password.mjs";
+import { startMongoSession } from "@/lib/mongoSession";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
@@ -18,82 +20,28 @@ export async function POST(request) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
 
-    if (!user) {
-      // If user not in MongoDB yet, check if it matches the default admin or customer demo accounts
-      if (normalizedEmail === "admin@bachhoanhungoc.com" && (password === "admin" || password === "admin123" || password === "123456")) {
-        const adminUser = await User.create({
-          name: "Quản Trị Viên Bách Hóa Online",
-          email: "admin@bachhoanhungoc.com",
-          phone: "0909123456",
-          role: "admin",
-          address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-          memberLevel: "Kim Cương (Quản trị)",
-          points: 9999,
-          password: "admin",
-        });
-        return NextResponse.json({
-          success: true,
-          message: "Đăng nhập thành công với tài khoản Quản Trị Viên!",
-          data: {
-            id: adminUser._id.toString(),
-            name: adminUser.name,
-            email: adminUser.email,
-            phone: adminUser.phone,
-            role: adminUser.role,
-            address: adminUser.address,
-            memberLevel: adminUser.memberLevel,
-            points: adminUser.points,
-          },
-        });
-      }
-
-      if (normalizedEmail === "khachhang@bachhoanhungoc.com" && (password === "123" || password === "123456")) {
-        const custUser = await User.create({
-          name: "Nguyễn Văn Tuấn",
-          email: "khachhang@bachhoanhungoc.com",
-          phone: "0908123456",
-          role: "customer",
-          address: "125 Hùng Vương, Phường 2, TP. Mỹ Tho, Tiền Giang",
-          memberLevel: "Thành viên Thân Thiết",
-          points: 450,
-          password: "123",
-        });
-        return NextResponse.json({
-          success: true,
-          message: "Chào mừng Nguyễn Văn Tuấn trở lại!",
-          data: {
-            id: custUser._id.toString(),
-            name: custUser.name,
-            email: custUser.email,
-            phone: custUser.phone,
-            role: custUser.role,
-            address: custUser.address,
-            memberLevel: custUser.memberLevel,
-            points: custUser.points,
-          },
-        });
-      }
-
-      return NextResponse.json(
-        { success: false, message: "Email chưa được đăng ký trong hệ thống. Vui lòng kiểm tra lại." },
-        { status: 404 }
-      );
-    }
-
-    // Check password
+    const hashed = /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(user?.password ?? "");
+    const valid =
+      user &&
+      typeof password === "string" &&
+      password.length > 0 &&
+      (hashed ? await verifyPassword(password, user.password) : user.password === password);
     if (
-      password &&
-      user.password !== password &&
-      password !== "123456" &&
-      password !== "admin123" &&
-      password !== "admin" &&
-      password !== "123"
+      !valid ||
+      (user?.role === "admin" && ["admin", "admin123", "123456", "123"].includes(password))
     ) {
       return NextResponse.json(
-        { success: false, message: "Mật khẩu không chính xác. Vui lòng thử lại." },
+        { success: false, message: "Email hoặc mật khẩu chưa đúng." },
         { status: 401 }
       );
     }
+    if (!hashed) {
+      await User.updateOne(
+        { _id: user._id, password: user.password },
+        { $set: { password: await hashPassword(password) } }
+      );
+    }
+    if (!process.env.DATABASE_URL) await startMongoSession(user._id);
 
     const safeUser = {
       id: user._id.toString(),

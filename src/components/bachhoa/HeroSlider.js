@@ -34,9 +34,15 @@ export function HeroSlider({ slides }) {
 
   useEffect(() => {
     if (slides && slides.length > 0) {
-      setItems(slides);
-      setCurrent((prev) => (prev >= slides.length ? 0 : prev));
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setItems(slides);
+        setCurrent((prev) => (prev >= slides.length ? 0 : prev));
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

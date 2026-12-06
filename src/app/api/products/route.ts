@@ -20,7 +20,10 @@ export function GET(request: Request) {
           const docs = await ProductModel.find().sort({ createdAt: -1 });
           if (docs.length > 0) {
             const list = sanitizeProductsList(
-              docs.map((p: any) => ({ id: p._id.toString(), ...p.toObject() }))
+              docs.map((p: { _id: { toString(): string }; toObject(): object }) => ({
+                id: p._id.toString(),
+                ...p.toObject(),
+              }))
             );
             return Response.json({ data: list, items: list, total: list.length, source: "mongodb" });
           }

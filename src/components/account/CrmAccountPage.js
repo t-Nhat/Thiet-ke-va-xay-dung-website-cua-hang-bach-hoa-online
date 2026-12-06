@@ -19,12 +19,12 @@ import {
   XCircle,
   Award,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useAuth } from "@/context/AuthContext";
 import { useOrders } from "@/context/OrderContext";
 
@@ -73,11 +73,17 @@ export default function AccountPage() {
   const [newAddrDetail, setNewAddrDetail] = useState("");
 
   useEffect(() => {
-    if (currentUser) {
+    if (!currentUser) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       setEditName(currentUser.name || "");
       setEditPhone(currentUser.phone || "");
       setEditAddress(currentUser.address || "");
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [currentUser]);
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0) + "₫";
@@ -138,15 +144,15 @@ export default function AccountPage() {
     currentUser?.addresses && currentUser.addresses.length > 0
       ? currentUser.addresses
       : [
-          {
-            id: "addr-default",
-            label: "Mặc định",
-            recipientName: currentUser?.name || editName,
-            phone: currentUser?.phone || editPhone,
-            address: currentUser?.address || editAddress,
-            isDefault: true,
-          },
-        ];
+        {
+          id: "addr-default",
+          label: "Mặc định",
+          recipientName: currentUser?.name || editName,
+          phone: currentUser?.phone || editPhone,
+          address: currentUser?.address || editAddress,
+          isDefault: true,
+        },
+      ];
 
   const handleAddAddress = async (e) => {
     e.preventDefault();
@@ -201,19 +207,24 @@ export default function AccountPage() {
             <div className="flex flex-wrap items-center gap-2">
               {!isAuthenticated && (
                 <>
+                  <Link
+                    href="/account/login"
+                    className="px-3.5 py-2 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white text-xs font-bold transition-colors"
+                  >
+                    Đăng nhập
+                  </Link>
+                  <Link
+                    href="/account/register"
+                    className="px-3.5 py-2 rounded-xl border border-[#1b7dae] text-[#1b7dae] hover:bg-blue-50 text-xs font-bold transition-colors"
+                  >
+                    Đăng ký
+                  </Link>
                   <button
                     type="button"
                     onClick={() => demoLogin("customer")}
                     className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-[#1b7dae] text-[#1b7dae] hover:text-white border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
                   >
                     Đăng nhập Khách mẫu (Tuấn)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => demoLogin("admin")}
-                    className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-200 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Đăng nhập Admin mẫu
                   </button>
                 </>
               )}
@@ -251,11 +262,10 @@ export default function AccountPage() {
                 <nav className="divide-y divide-gray-100 text-xs sm:text-sm font-medium">
                   <button
                     onClick={() => setActiveTab("orders")}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                      activeTab === "orders"
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "orders"
                         ? "bg-blue-50 text-[#1b7dae] font-bold border-l-4 border-[#1b7dae]"
                         : "text-gray-700 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Package className="w-4 h-4" />
                     <span>Lịch sử đơn hàng</span>
@@ -266,11 +276,10 @@ export default function AccountPage() {
 
                   <button
                     onClick={() => setActiveTab("crm")}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                      activeTab === "crm"
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "crm"
                         ? "bg-blue-50 text-[#1b7dae] font-bold border-l-4 border-[#1b7dae]"
                         : "text-gray-700 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Sparkles className="w-4 h-4 text-amber-500" />
                     <span>Điểm tích lũy CRM</span>
@@ -281,11 +290,10 @@ export default function AccountPage() {
 
                   <button
                     onClick={() => setActiveTab("profile")}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                      activeTab === "profile"
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "profile"
                         ? "bg-blue-50 text-[#1b7dae] font-bold border-l-4 border-[#1b7dae]"
                         : "text-gray-700 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <User className="w-4 h-4" />
                     <span>Thông tin cá nhân</span>
@@ -293,11 +301,10 @@ export default function AccountPage() {
 
                   <button
                     onClick={() => setActiveTab("addresses")}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                      activeTab === "addresses"
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "addresses"
                         ? "bg-blue-50 text-[#1b7dae] font-bold border-l-4 border-[#1b7dae]"
                         : "text-gray-700 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <MapPin className="w-4 h-4" />
                     <span>Sổ địa chỉ ({addresses.length})</span>
@@ -392,19 +399,18 @@ export default function AccountPage() {
                               <div className="flex flex-wrap items-center gap-2">
                                 {getStatusBadge(ord.orderStatus)}
                                 <span
-                                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                                    ord.paymentStatus === "paid"
+                                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${ord.paymentStatus === "paid"
                                       ? "bg-green-100 text-green-800"
                                       : ord.paymentStatus === "refunded"
-                                      ? "bg-purple-100 text-purple-800"
-                                      : "bg-gray-100 text-gray-700"
-                                  }`}
+                                        ? "bg-purple-100 text-purple-800"
+                                        : "bg-gray-100 text-gray-700"
+                                    }`}
                                 >
                                   {ord.paymentStatus === "paid"
                                     ? `Đã TT (${PAYMENT_SHORT_LABELS[ord.paymentMethod] || ord.paymentMethod})`
                                     : ord.paymentStatus === "refunded"
-                                    ? "Đã hoàn tiền"
-                                    : `Chờ TT (${PAYMENT_SHORT_LABELS[ord.paymentMethod] || ord.paymentMethod})`}
+                                      ? "Đã hoàn tiền"
+                                      : `Chờ TT (${PAYMENT_SHORT_LABELS[ord.paymentMethod] || ord.paymentMethod})`}
                                 </span>
                               </div>
                             </div>
@@ -518,11 +524,10 @@ export default function AccountPage() {
                       {TIERS.map((t) => (
                         <span
                           key={t.name}
-                          className={`px-2 py-0.5 rounded-md border ${
-                            currentPoints >= t.min
+                          className={`px-2 py-0.5 rounded-md border ${currentPoints >= t.min
                               ? "bg-white border-amber-300 text-amber-800 font-bold"
                               : "bg-gray-50 border-gray-200 text-gray-400"
-                          }`}
+                            }`}
                         >
                           {t.name} ({t.min}+)
                         </span>
@@ -560,9 +565,8 @@ export default function AccountPage() {
                                   {h.reason}
                                 </td>
                                 <td
-                                  className={`py-2.5 px-4 text-right font-black ${
-                                    h.points >= 0 ? "text-emerald-600" : "text-red-600"
-                                  }`}
+                                  className={`py-2.5 px-4 text-right font-black ${h.points >= 0 ? "text-emerald-600" : "text-red-600"
+                                    }`}
                                 >
                                   {h.points >= 0 ? `+${h.points}` : h.points}
                                 </td>
@@ -742,11 +746,10 @@ export default function AccountPage() {
                     {addresses.map((addr) => (
                       <div
                         key={addr.id}
-                        className={`p-4 rounded-2xl border text-xs space-y-2 ${
-                          addr.isDefault
+                        className={`p-4 rounded-2xl border text-xs space-y-2 ${addr.isDefault
                             ? "border-blue-300 bg-blue-50/40"
                             : "border-gray-200 bg-white"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[10px]">

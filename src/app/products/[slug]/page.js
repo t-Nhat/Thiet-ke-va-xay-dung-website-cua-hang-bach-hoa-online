@@ -17,12 +17,12 @@ import {
   Zap,
   CheckCircle2,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { ProductCard } from "@/components/grocery/ProductCard";
 import { ReviewSection } from "@/components/reviews/ReviewSection";
 import { useCart } from "@/context/CartContext";
@@ -130,11 +130,10 @@ function ProductDetailContent() {
                 <button
                   type="button"
                   onClick={() => toggleWishlist(product.id)}
-                  className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer ${
-                    isFavorited
+                  className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer ${isFavorited
                       ? "bg-rose-50 text-rose-600 border border-rose-200"
                       : "bg-white/90 text-gray-500 hover:text-rose-600"
-                  }`}
+                    }`}
                   title="Yêu thích"
                 >
                   <Heart className={`w-5 h-5 ${isFavorited ? "fill-rose-600 text-rose-600" : ""}`} />
@@ -254,11 +253,10 @@ function ProductDetailContent() {
                   <button
                     type="button"
                     onClick={handleAddToCart}
-                    className={`py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-                      added
+                    className={`py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border ${added
                         ? "bg-emerald-600 text-white border-emerald-600"
                         : "bg-blue-50 border-blue-200 text-[#1b7dae] hover:bg-blue-100"
-                    }`}
+                      }`}
                   >
                     {added ? (
                       <>

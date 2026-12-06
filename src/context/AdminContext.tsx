@@ -86,10 +86,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (!active || !Array.isArray(json?.data) || json.data.length === 0) return;
-        const mapped: AdminVoucher[] = json.data.map((v: any) => ({
-          id: v.id,
-          code: v.code,
-          description: v.description || v.name || "",
+        const mapped: AdminVoucher[] = json.data.map((v: Record<string, unknown>) => ({
+          id: String(v.id || ""),
+          code: String(v.code || ""),
+          description: String(v.description || v.name || ""),
           discountType: v.type === "percent" ? "percent" : "fixed",
           discountValue: Number(v.value || 0),
           maxDiscount: v.maxDiscount ? Number(v.maxDiscount) : undefined,

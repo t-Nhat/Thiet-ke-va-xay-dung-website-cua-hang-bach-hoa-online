@@ -1,32 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 
 const DEFAULT_USERS = [
-  {
-    id: "usr-admin",
-    name: "Quản Trị Viên Bách Hóa Online",
-    email: "admin@bachhoanhungoc.com",
-    phone: "0909123456",
-    role: "admin",
-    address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-    addresses: [
-      {
-        id: "addr-admin-1",
-        label: "Cửa hàng chính",
-        recipientName: "Quản Trị Viên Bách Hóa Online",
-        phone: "0909123456",
-        address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-        isDefault: true,
-      },
-    ],
-    memberLevel: "Kim Cương (Quản trị)",
-    points: 9999,
-    authProvider: "email",
-    accountStatus: "active",
-    createdAt: "2026-01-01T08:00:00.000Z",
-    password: "admin",
-  },
   {
     id: "usr-customer",
     name: "Nguyễn Văn Tuấn",
@@ -65,35 +42,69 @@ function computeMemberLevel(points, role) {
 const AuthContext = createContext(undefined);
 
 export function AuthProvider({ children }) {
+  const pathname = usePathname();
+  const [serverAdmin, setServerAdmin] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [usersList, setUsersList] = useState(DEFAULT_USERS);
 
   useEffect(() => {
-    try {
-      const savedUsers = localStorage.getItem("bachhoanhungoc_users");
-      if (!savedUsers) {
-        localStorage.setItem("bachhoanhungoc_users", JSON.stringify(DEFAULT_USERS));
-        setUsersList(DEFAULT_USERS);
-      } else {
-        const parsed = JSON.parse(savedUsers);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setUsersList(parsed);
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload) return;
+        const user = payload.user;
+        setServerAdmin(user?.role === "ADMIN");
+        if (user) {
+          setCurrentUser((previous) => ({
+            ...(previous?.id === user.id ? previous : {}),
+            ...user,
+            role: user.role.toLowerCase(),
+          }));
         }
+      })
+      .catch(() => {
+        if (active) setServerAdmin(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const savedUsers = localStorage.getItem("bachhoanhungoc_users");
+        if (!savedUsers) {
+          localStorage.setItem("bachhoanhungoc_users", JSON.stringify(DEFAULT_USERS));
+          setUsersList(DEFAULT_USERS);
+        } else {
+          const parsed = JSON.parse(savedUsers);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setUsersList(parsed.filter((user) => user.role !== "admin"));
+          }
+        }
+        const savedActiveUser = localStorage.getItem("bachhoanhungoc_active_user");
+        if (savedActiveUser) {
+          const stored = JSON.parse(savedActiveUser);
+          if (stored?.role === "customer") setCurrentUser(stored);
+        }
+      } catch (e) {
+        console.error("Auth init error:", e);
       }
-      const savedActiveUser = localStorage.getItem("bachhoanhungoc_active_user");
-      if (savedActiveUser) {
-        setCurrentUser(JSON.parse(savedActiveUser));
-      }
-    } catch (e) {
-      console.error("Auth init error:", e);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const persistUsers = (updatedUsers) => {
     setUsersList(updatedUsers);
     try {
       localStorage.setItem("bachhoanhungoc_users", JSON.stringify(updatedUsers));
-    } catch (e) {}
+    } catch {}
   };
 
   const login = async (email, password) => {
@@ -110,47 +121,13 @@ export function AuthProvider({ children }) {
 
       if (res.ok && json.success && json.data) {
         const safeUser = json.data;
+        setServerAdmin(safeUser.role === "admin");
         setCurrentUser(safeUser);
         localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
         return { success: true, message: json.message || `Chào mừng ${safeUser.name} trở lại!` };
       }
 
-      if (res.status === 401 || res.status === 404) {
-        const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-        const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
-        const localUser = users.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-        if (!localUser) {
-          return {
-            success: false,
-            message: json.message || "Email chưa được đăng ký trong hệ thống.",
-          };
-        }
-
-        if (localUser.accountStatus === "locked") {
-          return {
-            success: false,
-            message: "Tài khoản của bạn đang bị tạm khóa. Vui lòng liên hệ quản trị viên.",
-          };
-        }
-
-        if (
-          password &&
-          localUser.password &&
-          localUser.password !== password &&
-          password !== "123456" &&
-          password !== "admin123" &&
-          password !== "admin" &&
-          password !== "123"
-        ) {
-          return { success: false, message: "Mật khẩu không chính xác. Vui lòng thử lại." };
-        }
-
-        const { password: _, ...safeUser } = localUser;
-        setCurrentUser(safeUser);
-        localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-        return { success: true, message: `Chào mừng ${safeUser.name} trở lại!` };
-      }
+      if (res.status < 500) return { success: false, message: json.message };
     } catch (apiErr) {
       console.warn("API login failed, falling back to local credentials:", apiErr);
     }
@@ -174,22 +151,15 @@ export function AuthProvider({ children }) {
         };
       }
 
-      if (
-        password &&
-        user.password &&
-        user.password !== password &&
-        password !== "123456" &&
-        password !== "admin123" &&
-        password !== "admin" &&
-        password !== "123"
-      ) {
+      if (user.role !== "customer" || !password || user.password !== password) {
         return {
           success: false,
           message: "Mật khẩu không chính xác. Vui lòng thử lại.",
         };
       }
 
-      const { password: _, ...safeUser } = user;
+      const { password: _ignoredPass, ...safeUser } = user;
+      void _ignoredPass;
       setCurrentUser(safeUser);
       localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
       return { success: true, message: `Chào mừng ${safeUser.name} trở lại!` };
@@ -224,9 +194,9 @@ export function AuthProvider({ children }) {
           const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
           const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
           if (!users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-            persistUsers([...users, { ...safeUser, password: data.password }]);
+            persistUsers([...users, safeUser]);
           }
-        } catch (e) {}
+        } catch {}
 
         return {
           success: true,
@@ -284,7 +254,8 @@ export function AuthProvider({ children }) {
 
       persistUsers([...users, newUser]);
 
-      const { password: _, ...safeUser } = newUser;
+      const { password: _ignoredNewPass, ...safeUser } = newUser;
+      void _ignoredNewPass;
       setCurrentUser(safeUser);
       localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
 
@@ -303,7 +274,6 @@ export function AuthProvider({ children }) {
       setCurrentUser(updatedUser);
       localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedUser));
 
-      // Also sync in users list
       const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
       const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
       const updatedUsers = users.map((u) =>
@@ -342,12 +312,9 @@ export function AuthProvider({ children }) {
         balance,
       });
       localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 50)));
-    } catch (e) {}
+    } catch {}
   };
 
-  /**
-   * CRM: Add loyalty points to current user.
-   */
   const addPoints = useCallback(
     (points, reason = "Tích điểm đơn hàng") => {
       if (!currentUser || points <= 0) return;
@@ -367,7 +334,7 @@ export function AuthProvider({ children }) {
             : u
         );
         persistUsers(updatedUsers);
-      } catch (e) {}
+      } catch {}
 
       logPointsTransaction(currentUser.id, points, reason, newPoints);
       return newPoints;
@@ -375,11 +342,6 @@ export function AuthProvider({ children }) {
     [currentUser]
   );
 
-  /**
-   * FR09 CRM: Award loyalty points to the customer who placed the order
-   * (matched by email or phone). Also updates active session if matched,
-   * or falls back to currentUser if no matching account is stored.
-   */
   const awardOrderPoints = useCallback(
     ({ email, phone, points, orderCode }) => {
       if (!points || points <= 0) return null;
@@ -389,7 +351,7 @@ export function AuthProvider({ children }) {
       let savedUsersStr = null;
       try {
         savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-      } catch (e) {}
+      } catch {}
       const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
 
       let matchedUser = users.find(
@@ -398,7 +360,6 @@ export function AuthProvider({ children }) {
           (cleanPhone && u.phone?.replace(/\s+/g, "") === cleanPhone)
       );
 
-      // If Admin completes an order whose email/phone matches currentUser or no user found:
       if (!matchedUser && currentUser) {
         matchedUser = users.find((u) => u.id === currentUser.id) || currentUser;
       }
@@ -427,7 +388,6 @@ export function AuthProvider({ children }) {
         localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedActive));
       }
 
-      // Background MongoDB sync
       try {
         fetch("/api/auth/profile", {
           method: "PUT",
@@ -439,16 +399,13 @@ export function AuthProvider({ children }) {
             memberLevel,
           }),
         }).catch(() => {});
-      } catch (e) {}
+      } catch {}
 
       return { userName: matchedUser.name, pointsAdded: points, newPoints, memberLevel };
     },
     [currentUser]
   );
 
-  /**
-   * Admin CRM: adjust points for any user ID
-   */
   const adjustUserPoints = (userId, deltaPoints, reason = "Điều chỉnh điểm CRM từ Admin") => {
     const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
     const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
@@ -479,9 +436,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  /**
-   * Admin: toggle customer active/locked status
-   */
   const toggleUserStatus = (userId) => {
     const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
     const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
@@ -497,44 +451,45 @@ export function AuthProvider({ children }) {
     persistUsers(updatedUsers);
   };
 
-  /**
-   * Get points history for the current user or specified userId.
-   */
   const getPointsHistory = (userId = null) => {
     const targetId = userId || currentUser?.id;
     if (!targetId) return [];
     try {
       const historyKey = `bachhoanhungoc_points_history_${targetId}`;
       return JSON.parse(localStorage.getItem(historyKey) || "[]");
-    } catch (e) {
+    } catch {
       return [];
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      const res = await fetch("/api/auth/session", { method: "DELETE" });
+      if (!res.ok) return;
+    } catch {}
+    setServerAdmin(false);
     setCurrentUser(null);
-    localStorage.removeItem("bachhoanhungoc_active_user");
+    try {
+      localStorage.removeItem("bachhoanhungoc_active_user");
+    } catch {}
   };
 
   const demoLogin = async (role) => {
-    const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-    const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
-    const user = users.find((u) => u.role === role) || DEFAULT_USERS[0];
-    const { password: _, ...safeUser } = user;
-    setCurrentUser(safeUser);
-    localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-
+    if (role !== "customer") return;
     try {
-      await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email, password: user.password }),
-      });
-    } catch (e) {}
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } catch {}
+    setServerAdmin(false);
+    const { password: _ignoredCustomerPass, ...customer } = DEFAULT_USERS[0];
+    void _ignoredCustomerPass;
+    setCurrentUser(customer);
+    try {
+      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(customer));
+    } catch {}
   };
 
   const isAuthenticated = !!currentUser;
-  const isAdmin = currentUser?.role === "admin";
+  const isAdmin = serverAdmin && currentUser?.role === "admin";
 
   return (
     <AuthContext.Provider

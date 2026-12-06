@@ -2,9 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { ChevronUp, Phone, MapPin, Mail, ShieldCheck, Truck, Package, LayoutDashboard } from "lucide-react";
 
 export function Footer() {
+  const { isAdmin } = useAuth();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -182,23 +184,25 @@ export function Footer() {
           </div>
 
           {/* Col 4: Quản trị & Liên kết */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-blue-300">
-              Hệ Thống
-            </h4>
-            <div className="space-y-2 text-xs">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors border border-white/15"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5 text-blue-300" />
-                <span>Admin Dashboard</span>
-              </Link>
-              <p className="text-[11px] text-blue-200/60 leading-relaxed">
-                Quản lý sản phẩm tạp hóa, đơn hàng và biểu đồ doanh thu.
-              </p>
+          {isAdmin && (
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-blue-300">
+                Hệ Thống
+              </h4>
+              <div className="space-y-2 text-xs">
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors border border-white/15"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5 text-blue-300" />
+                  <span>Admin Dashboard</span>
+                </Link>
+                <p className="text-[11px] text-blue-200/60 leading-relaxed">
+                  Quản lý sản phẩm tạp hóa, đơn hàng và biểu đồ doanh thu.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Bottom copyright */}

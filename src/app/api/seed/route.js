@@ -1,3 +1,4 @@
+import { adminAccessError } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
@@ -5,47 +6,31 @@ import Order from "@/models/Order";
 import User from "@/models/User";
 import { DEFAULT_GROCERY_PRODUCTS, INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
-export async function GET() {
-  return handleSeed();
-}
-
 export async function POST() {
-  return handleSeed();
-}
-
-async function handleSeed() {
+  const denied = await adminAccessError();
+  if (denied) return denied;
   try {
     await connectToDatabase();
 
     // 1. Seed Products
     await Product.deleteMany({});
-    const productsToInsert = DEFAULT_GROCERY_PRODUCTS.map((p) => {
-      const { id, ...rest } = p;
+    const productsToInsert = DEFAULT_GROCERY_PRODUCTS.map(({ id: _ignoredId, ...rest }) => {
+      void _ignoredId;
       return rest;
     });
     const insertedProducts = await Product.insertMany(productsToInsert);
 
     // 2. Seed Orders
     await Order.deleteMany({});
-    const ordersToInsert = INITIAL_GROCERY_ORDERS.map((o) => {
-      const { id, ...rest } = o;
+    const ordersToInsert = INITIAL_GROCERY_ORDERS.map(({ id: _ignoredId, ...rest }) => {
+      void _ignoredId;
       return rest;
     });
     const insertedOrders = await Order.insertMany(ordersToInsert);
 
     // 3. Seed Users
-    await User.deleteMany({});
+    await User.deleteMany({ role: "customer" });
     const insertedUsers = await User.insertMany([
-      {
-        name: "Quản Trị Viên Bách Hóa Online",
-        email: "admin@bachhoanhungoc.com",
-        phone: "0909123456",
-        role: "admin",
-        address: "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-        memberLevel: "Kim Cương (Quản trị)",
-        points: 9999,
-        password: "admin",
-      },
       {
         name: "Nguyễn Văn Tuấn",
         email: "khachhang@bachhoanhungoc.com",

@@ -21,13 +21,13 @@ import {
   Lock,
   X,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
-import { PaymentQrImage } from "@/components/bachhoanhungoc/PaymentQrImage";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
+import { PaymentQrImage } from "@/components/bachhoa/PaymentQrImage";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useOrders } from "@/context/OrderContext";
@@ -39,7 +39,7 @@ function CheckoutContent() {
   const { cart, totalPrice, clearCart, appliedVoucherCode, setAppliedVoucherCode } = useCart();
   const { currentUser } = useAuth();
   const { createOrder } = useOrders();
-  const { vouchers, useVoucher, validateVoucher, checkVoucherApi } = useVouchers();
+  const { vouchers, useVoucher: consumeVoucher, validateVoucher, checkVoucherApi } = useVouchers();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -110,7 +110,7 @@ function CheckoutContent() {
           setAppliedVoucher(saved);
           setAppliedVoucherCode?.(saved);
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }, [voucherFromCart, appliedVoucherCode]);
 
@@ -155,7 +155,7 @@ function CheckoutContent() {
       setAppliedVoucherCode?.(clean);
       try {
         localStorage.setItem("bachhoanhungoc_cart_voucher", clean);
-      } catch (e) {}
+      } catch (e) { }
     } else {
       setVoucherError(result.message);
     }
@@ -170,7 +170,7 @@ function CheckoutContent() {
     setAppliedVoucherCode?.(null);
     try {
       localStorage.removeItem("bachhoanhungoc_cart_voucher");
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p) + "₫";
@@ -214,8 +214,8 @@ function CheckoutContent() {
 
   const copyToClipboard = (text, fieldKey) => {
     try {
-      navigator.clipboard?.writeText?.(text)?.catch?.(() => {});
-    } catch {}
+      navigator.clipboard?.writeText?.(text)?.catch?.(() => { });
+    } catch { }
     setCopiedField(fieldKey);
     setTimeout(() => setCopiedField((cur) => (cur === fieldKey ? "" : cur)), 2000);
   };
@@ -261,7 +261,7 @@ function CheckoutContent() {
       });
 
       if (effectiveVoucher) {
-        useVoucher(effectiveVoucher);
+        consumeVoucher(effectiveVoucher);
       }
 
       clearCart();
@@ -585,11 +585,10 @@ function CheckoutContent() {
                   <div className="space-y-3">
                     {/* COD Option */}
                     <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${
-                        paymentMethod === "cod"
+                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "cod"
                           ? "border-emerald-600 bg-emerald-50/40"
                           : "border-gray-200 hover:border-gray-300"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
@@ -615,11 +614,10 @@ function CheckoutContent() {
 
                     {/* VietQR Option */}
                     <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${
-                        paymentMethod === "vietqr"
+                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "vietqr"
                           ? "border-[#1b7dae] bg-blue-50/50"
                           : "border-gray-200 hover:border-gray-300"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
@@ -645,11 +643,10 @@ function CheckoutContent() {
 
                     {/* VNPay Sandbox Option */}
                     <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${
-                        paymentMethod === "vnpay"
+                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "vnpay"
                           ? "border-blue-700 bg-indigo-50/40"
                           : "border-gray-200 hover:border-gray-300"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
@@ -675,11 +672,10 @@ function CheckoutContent() {
 
                     {/* MoMo Option */}
                     <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${
-                        paymentMethod === "momo"
+                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "momo"
                           ? "border-pink-600 bg-pink-50/40"
                           : "border-gray-200 hover:border-gray-300"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
@@ -773,11 +769,10 @@ function CheckoutContent() {
                             key={v.id}
                             type="button"
                             onClick={() => handleApplyVoucher(v.code)}
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-mono font-bold border cursor-pointer transition-colors ${
-                              appliedVoucher === v.code
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-mono font-bold border cursor-pointer transition-colors ${appliedVoucher === v.code
                                 ? "bg-emerald-600 text-white border-emerald-600"
                                 : "bg-blue-50 text-[#1b7dae] border-blue-200 hover:bg-[#1b7dae] hover:text-white"
-                            }`}
+                              }`}
                           >
                             {v.code}
                           </button>
@@ -894,15 +889,14 @@ function CheckoutContent() {
             <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               {/* Header */}
               <div
-                className={`p-5 text-white flex items-center justify-between ${
-                  paymentModal === "cod"
+                className={`p-5 text-white flex items-center justify-between ${paymentModal === "cod"
                     ? "bg-gradient-to-r from-emerald-700 to-emerald-500"
                     : paymentModal === "vietqr"
-                    ? "bg-gradient-to-r from-[#1b7dae] to-[#0284c7]"
-                    : paymentModal === "vnpay"
-                    ? "bg-gradient-to-r from-blue-800 to-[#1b7dae]"
-                    : "bg-gradient-to-r from-pink-700 to-pink-500"
-                }`}
+                      ? "bg-gradient-to-r from-[#1b7dae] to-[#0284c7]"
+                      : paymentModal === "vnpay"
+                        ? "bg-gradient-to-r from-blue-800 to-[#1b7dae]"
+                        : "bg-gradient-to-r from-pink-700 to-pink-500"
+                  }`}
               >
                 <div>
                   <div className="text-[11px] uppercase tracking-wider opacity-85 font-bold">
@@ -913,10 +907,10 @@ function CheckoutContent() {
                     {paymentModal === "cod"
                       ? "XÁC NHẬN ĐƠN COD & QR SHIPPER"
                       : paymentModal === "vietqr"
-                      ? "CHUYỂN KHOẢN VIETQR NAPAS 24/7"
-                      : paymentModal === "vnpay"
-                      ? "CỔNG THANH TOÁN VNPAY-QR SANDBOX"
-                      : "VÍ ĐIỆN TỬ MOMO QR SANDBOX"}
+                        ? "CHUYỂN KHOẢN VIETQR NAPAS 24/7"
+                        : paymentModal === "vnpay"
+                          ? "CỔNG THANH TOÁN VNPAY-QR SANDBOX"
+                          : "VÍ ĐIỆN TỬ MOMO QR SANDBOX"}
                   </h3>
                 </div>
                 <button
@@ -1245,15 +1239,14 @@ function CheckoutContent() {
                   <button
                     type="submit"
                     disabled={gatewayProcessing}
-                    className={`flex-1 py-2.5 px-4 rounded-xl text-white font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
-                      paymentModal === "cod"
+                    className={`flex-1 py-2.5 px-4 rounded-xl text-white font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${paymentModal === "cod"
                         ? "bg-emerald-600 hover:bg-emerald-700"
                         : paymentModal === "vietqr"
-                        ? "bg-[#1b7dae] hover:bg-[#15638c]"
-                        : paymentModal === "vnpay"
-                        ? "bg-blue-700 hover:bg-blue-800"
-                        : "bg-pink-600 hover:bg-pink-700"
-                    }`}
+                          ? "bg-[#1b7dae] hover:bg-[#15638c]"
+                          : paymentModal === "vnpay"
+                            ? "bg-blue-700 hover:bg-blue-800"
+                            : "bg-pink-600 hover:bg-pink-700"
+                      }`}
                   >
                     {gatewayProcessing ? (
                       <>
@@ -1266,8 +1259,8 @@ function CheckoutContent() {
                         {paymentModal === "cod"
                           ? "Hoàn Tất Đặt Đơn COD"
                           : paymentModal === "vietqr"
-                          ? "Tôi Đã Quét QR & Hoàn Tất"
-                          : "Xác Nhận Thanh Toán"}
+                            ? "Tôi Đã Quét QR & Hoàn Tất"
+                            : "Xác Nhận Thanh Toán"}
                       </>
                     )}
                   </button>

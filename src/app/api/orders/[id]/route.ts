@@ -85,7 +85,7 @@ function generateStatusHistory(currentStatus: string) {
   });
 }
 
-async function readLocalOrders(): Promise<any[]> {
+async function readLocalOrders(): Promise<Record<string, unknown>[]> {
   try {
     const raw = await fs.readFile(ORDERS_FILE, "utf8");
     const parsed = JSON.parse(raw);
@@ -94,7 +94,7 @@ async function readLocalOrders(): Promise<any[]> {
   return [...INITIAL_GROCERY_ORDERS];
 }
 
-async function writeLocalOrders(items: any[]) {
+async function writeLocalOrders(items: Record<string, unknown>[]) {
   try {
     await fs.mkdir(path.dirname(ORDERS_FILE), { recursive: true });
     await fs.writeFile(ORDERS_FILE, JSON.stringify(items, null, 2), "utf8");
@@ -139,8 +139,25 @@ export function PUT(request: Request, context: Context) {
     if (process.env.MONGODB_URI) {
       try {
         await connectToDatabase();
-        let existingOrder: any = null;
-        const OrderRepo = OrderModel as any;
+        type OrderDocRecord = {
+          _id: { toString(): string };
+          toObject(): object;
+          paymentStatus?: string;
+          paymentMethod?: string;
+          paymentPaidAt?: Date | string | null;
+          total?: number;
+        };
+        type OrderModelRepo = {
+          findById(id: string): Promise<OrderDocRecord | null>;
+          findOne(filter: Record<string, unknown>): Promise<OrderDocRecord | null>;
+          findByIdAndUpdate(
+            id: unknown,
+            update: Record<string, unknown>,
+            options: { new: boolean }
+          ): Promise<OrderDocRecord | null>;
+        };
+        let existingOrder: OrderDocRecord | null = null;
+        const OrderRepo = OrderModel as unknown as OrderModelRepo;
         if (mongoose.Types.ObjectId.isValid(id)) {
           existingOrder = await OrderRepo.findById(id);
         }
@@ -148,7 +165,7 @@ export function PUT(request: Request, context: Context) {
           existingOrder = await OrderRepo.findOne({ code: id.toUpperCase() });
         }
         if (existingOrder) {
-          const updateData: Record<string, any> = { ...body };
+          const updateData: Record<string, unknown> = { ...body };
           if (typeof body.orderStatus === "string") {
             updateData.statusHistory = generateStatusHistory(body.orderStatus);
             if (body.orderStatus === "cancelled") {
@@ -165,21 +182,23 @@ export function PUT(request: Request, context: Context) {
               }
             }
           }
-          const updated: any = await OrderRepo.findByIdAndUpdate(
+          const updated = await OrderRepo.findByIdAndUpdate(
             existingOrder._id,
             updateData,
             { new: true }
           );
-          return NextResponse.json({
-            success: true,
-            data: { id: updated._id.toString(), ...updated.toObject() },
-          });
+          if (updated) {
+            return NextResponse.json({
+              success: true,
+              data: { id: updated._id.toString(), ...updated.toObject() },
+            });
+          }
         }
       } catch {}
     }
 
     const list = await readLocalOrders();
-    let updatedItem: any = null;
+    let updatedItem: Record<string, unknown> | null = null;
     const nextList = list.map((o) => {
       if (o.id === id || String(o.code || "").toUpperCase() === id.toUpperCase()) {
         const orderStatus =

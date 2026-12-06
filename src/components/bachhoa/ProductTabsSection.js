@@ -21,12 +21,18 @@ export function ProductTabsSection({ tabs, banner }) {
 
   useEffect(() => {
     if (tabs && tabs.length > 0) {
-      setTabList(tabs);
-      if (!tabs.some((t) => t.id === activeTabId)) {
-        setActiveTabId(tabs[0].id);
-      }
-      if (banner) setBannerInfo(banner);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setTabList(tabs);
+        if (!tabs.some((t) => t.id === activeTabId)) {
+          setActiveTabId(tabs[0].id);
+        }
+        if (banner) setBannerInfo(banner);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

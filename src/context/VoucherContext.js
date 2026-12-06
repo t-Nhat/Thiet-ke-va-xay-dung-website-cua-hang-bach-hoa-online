@@ -39,7 +39,13 @@ export function VoucherProvider({ children }) {
   };
 
   useEffect(() => {
-    fetchVouchers();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void fetchVouchers();
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveVouchersLocal = (updated) => {

@@ -25,8 +25,13 @@ export function FeaturePromoBanners({ banners }) {
 
   useEffect(() => {
     if (banners && banners.length > 0) {
-      setItems(banners);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (active) setItems(banners);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

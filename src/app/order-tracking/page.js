@@ -19,12 +19,12 @@ import {
   Sparkles,
   ShieldCheck,
 } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useOrders } from "@/context/OrderContext";
 
 const PAYMENT_METHOD_NAMES = {
@@ -260,19 +260,18 @@ function OrderTrackingContent() {
                   {badge.label}
                 </span>
                 <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    currentOrder.paymentStatus === "paid"
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${currentOrder.paymentStatus === "paid"
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                       : currentOrder.paymentStatus === "refunded"
-                      ? "bg-purple-50 text-purple-700 border border-purple-200"
-                      : "bg-gray-100 text-gray-700"
-                  }`}
+                        ? "bg-purple-50 text-purple-700 border border-purple-200"
+                        : "bg-gray-100 text-gray-700"
+                    }`}
                 >
                   {currentOrder.paymentStatus === "paid"
                     ? "Đã thanh toán"
                     : currentOrder.paymentStatus === "refunded"
-                    ? "Đã hoàn tiền"
-                    : "Chờ thanh toán"}
+                      ? "Đã hoàn tiền"
+                      : "Chờ thanh toán"}
                 </span>
               </div>
               <p className="text-xs text-gray-500">
@@ -375,39 +374,36 @@ function OrderTrackingContent() {
                   return (
                     <div key={idx} className="relative z-10 flex items-start gap-4 sm:gap-6">
                       <div
-                        className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 shadow-md transition-all ${
-                          isCancelledStep
+                        className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 shadow-md transition-all ${isCancelledStep
                             ? "bg-red-600 ring-4 ring-red-100"
                             : isDone
-                            ? "bg-emerald-600 ring-4 ring-emerald-100"
-                            : isCurrent
-                            ? "bg-[#1b7dae] ring-4 ring-blue-100 animate-pulse"
-                            : "bg-gray-300 ring-4 ring-gray-100"
-                        }`}
+                              ? "bg-emerald-600 ring-4 ring-emerald-100"
+                              : isCurrent
+                                ? "bg-[#1b7dae] ring-4 ring-blue-100 animate-pulse"
+                                : "bg-gray-300 ring-4 ring-gray-100"
+                          }`}
                       >
                         {getStepIcon(step.status, isDone)}
                       </div>
 
                       <div
-                        className={`flex-1 p-4 rounded-2xl border transition-all ${
-                          isCancelledStep
+                        className={`flex-1 p-4 rounded-2xl border transition-all ${isCancelledStep
                             ? "bg-red-50/70 border-red-200"
                             : isCurrent
-                            ? "bg-blue-50/70 border-blue-200 shadow-xs"
-                            : isDone
-                            ? "bg-gray-50 border-gray-100"
-                            : "bg-white border-gray-100 opacity-60"
-                        }`}
+                              ? "bg-blue-50/70 border-blue-200 shadow-xs"
+                              : isDone
+                                ? "bg-gray-50 border-gray-100"
+                                : "bg-white border-gray-100 opacity-60"
+                          }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
                           <h4
-                            className={`font-bold text-xs sm:text-sm ${
-                              isCancelledStep
+                            className={`font-bold text-xs sm:text-sm ${isCancelledStep
                                 ? "text-red-700"
                                 : isCurrent
-                                ? "text-[#1b7dae]"
-                                : "text-gray-900"
-                            }`}
+                                  ? "text-[#1b7dae]"
+                                  : "text-gray-900"
+                              }`}
                           >
                             {step.title}
                           </h4>

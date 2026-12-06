@@ -13,7 +13,6 @@ import {
   LogOut,
   Package,
   ChevronDown,
-  Sparkles,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -34,22 +33,26 @@ export function Header({ onToggleMobileMenu }) {
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const { totalItems, setIsCartOpen } = useCart();
+
+  const { totalItems } = useCart();
   const { currentUser, isAuthenticated, isAdmin, logout, demoLogin } = useAuth();
 
   const navigateToSearch = (term) => {
     const url = `/search?query=${encodeURIComponent(term)}`;
+
     if (router) {
       router.push(url);
-    } else if (typeof window !== "undefined") {
-      window.location.assign(url);
+    } else if (typeof globalThis !== "undefined" && globalThis.location?.assign) {
+      globalThis.location.assign(url);
     }
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigateToSearch(searchQuery.trim());
+
+    const term = searchQuery.trim();
+    if (term) {
+      navigateToSearch(term);
       setSearchFocused(false);
     }
   };
@@ -64,8 +67,9 @@ export function Header({ onToggleMobileMenu }) {
     <header className="bg-white sticky top-0 z-40 shadow-xs border-b border-gray-100">
       <div className="max-w-[1200px] mx-auto px-4 py-3 sm:py-3.5">
         <div className="flex items-center justify-between gap-4">
-          {/* Mobile Menu Button */}
+          {/* Menu trên điện thoại */}
           <button
+            type="button"
             onClick={onToggleMobileMenu}
             className="lg:hidden p-2 text-gray-700 hover:text-[#1b7dae] focus:outline-hidden"
             aria-label="Menu"
@@ -75,14 +79,21 @@ export function Header({ onToggleMobileMenu }) {
 
           {/* Logo */}
           <div className="shrink-0">
-            <Link href="/" title="Cửa Hàng Bách Hóa Online" className="flex items-center gap-2.5 group">
+            <Link
+              href="/"
+              title="Cửa Hàng Bách Hóa Online"
+              className="flex items-center gap-2.5 group"
+            >
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1b7dae] to-[#0284c7] text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
                 🛒
               </div>
+
               <div className="leading-tight">
                 <span className="block text-lg sm:text-xl font-extrabold tracking-tight text-gray-900 group-hover:text-[#1b7dae] transition-colors">
-                  CỬA HÀNG <span className="text-[#1b7dae]">BÁCH HÓA ONLINE</span>
+                  CỬA HÀNG{" "}
+                  <span className="text-[#1b7dae]">BÁCH HÓA ONLINE</span>
                 </span>
+
                 <span className="text-[10px] text-gray-500 font-semibold tracking-wider uppercase block">
                   Tạp Hóa Online - Giá Tốt Mỗi Ngày
                 </span>
@@ -90,7 +101,7 @@ export function Header({ onToggleMobileMenu }) {
             </Link>
           </div>
 
-          {/* Search Bar Desktop */}
+          {/* Tìm kiếm */}
           <div className="hidden md:flex flex-1 max-w-[500px] relative">
             <form onSubmit={handleSearchSubmit} className="w-full">
               <div className="w-full flex items-center border-2 border-[#1b7dae] rounded-full overflow-hidden bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all shadow-xs">
@@ -103,6 +114,7 @@ export function Header({ onToggleMobileMenu }) {
                   onBlur={() => setTimeout(() => setSearchFocused(false), 250)}
                   className="w-full px-5 py-2 text-xs sm:text-sm text-gray-800 placeholder-gray-400 focus:outline-hidden"
                 />
+
                 <button
                   type="submit"
                   aria-label="Tìm kiếm"
@@ -113,17 +125,17 @@ export function Header({ onToggleMobileMenu }) {
               </div>
             </form>
 
-            {/* Suggestions dropdown */}
             {searchFocused && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50 animate-in fade-in slide-in-from-top-1">
                 <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#1b7dae] animate-pulse"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#1b7dae] animate-pulse" />
                   Gợi ý tìm kiếm mặt hàng tạp hóa
                 </div>
+
                 <div className="flex flex-wrap gap-2">
-                  {POPULAR_SEARCHES.map((item, index) => (
+                  {POPULAR_SEARCHES.map((item) => (
                     <button
-                      key={index}
+                      key={item}
                       type="button"
                       onMouseDown={() => handleSelectPopular(item)}
                       className="text-xs bg-blue-50/70 hover:bg-[#1b7dae] hover:text-white text-gray-700 px-3 py-1.5 rounded-full border border-blue-100 transition-colors cursor-pointer"
@@ -136,7 +148,6 @@ export function Header({ onToggleMobileMenu }) {
             )}
           </div>
 
-          {/* Right Actions */}
           <div className="flex items-center gap-3 sm:gap-5">
             {/* Hotline */}
             <a
@@ -146,19 +157,24 @@ export function Header({ onToggleMobileMenu }) {
               <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center text-[#1b7dae] group-hover:bg-[#1b7dae] group-hover:text-white transition-colors">
                 <Phone className="w-4 h-4" />
               </div>
+
               <div className="text-left text-xs leading-tight">
-                <div className="text-gray-400 uppercase text-[10px] font-semibold">Tạp hóa online</div>
+                <div className="text-gray-400 uppercase text-[10px] font-semibold">
+                  Tạp hóa online
+                </div>
                 <div className="font-bold text-sm text-gray-800 group-hover:text-[#1b7dae]">
                   0908.123.456
                 </div>
               </div>
             </a>
 
-            {/* Account dropdown */}
+            {/* Menu tài khoản */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                aria-label="Tài khoản"
+                aria-expanded={accountMenuOpen}
+                onClick={() => setAccountMenuOpen((open) => !open)}
                 className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full hover:bg-gray-100 transition-colors text-gray-700 text-xs cursor-pointer border border-transparent hover:border-gray-200"
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#1b7dae] to-[#0284c7] text-white flex items-center justify-center font-bold text-xs shadow-xs">
@@ -168,18 +184,20 @@ export function Header({ onToggleMobileMenu }) {
                     <UserIcon className="w-4 h-4 text-white" />
                   )}
                 </div>
+
                 <div className="hidden sm:block text-left leading-tight">
                   <div className="font-semibold text-gray-800 line-clamp-1 max-w-[90px]">
                     {isAuthenticated ? currentUser?.name : "Tài khoản"}
                   </div>
                   <div className="text-[10px] text-gray-500 flex items-center gap-0.5">
-                    {isAuthenticated ? (isAdmin ? "Quản trị" : "Thành viên") : "Đăng nhập"}
+                    {isAuthenticated
+                      ? (isAdmin ? "Quản trị" : "Thành viên")
+                      : "Đăng nhập / Đăng ký"}
                     <ChevronDown className="w-2.5 h-2.5" />
                   </div>
                 </div>
               </button>
 
-              {/* Account Dropdown Menu */}
               {accountMenuOpen && (
                 <div
                   onMouseLeave={() => setAccountMenuOpen(false)}
@@ -188,10 +206,15 @@ export function Header({ onToggleMobileMenu }) {
                   {isAuthenticated ? (
                     <>
                       <div className="px-4 py-2.5 border-b border-gray-100 bg-blue-50/50">
-                        <div className="font-bold text-xs text-gray-900">{currentUser?.name}</div>
-                        <div className="text-[11px] text-gray-500 truncate">{currentUser?.email}</div>
+                        <div className="font-bold text-xs text-gray-900">
+                          {currentUser?.name}
+                        </div>
+                        <div className="text-[11px] text-gray-500 truncate">
+                          {currentUser?.email}
+                        </div>
                         <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1b7dae]/10 text-[#1b7dae]">
-                          {currentUser?.memberLevel || "Thành viên Bách Hóa"} • {currentUser?.points || 0} điểm
+                          {currentUser?.memberLevel || "Thành viên Bách Hóa"} •{" "}
+                          {currentUser?.points || 0} điểm
                         </div>
                       </div>
 
@@ -204,6 +227,7 @@ export function Header({ onToggleMobileMenu }) {
                           <UserIcon className="w-3.5 h-3.5 text-gray-400" />
                           Hồ sơ khách hàng
                         </Link>
+
                         <Link
                           href="/order-tracking"
                           onClick={() => setAccountMenuOpen(false)}
@@ -212,6 +236,7 @@ export function Header({ onToggleMobileMenu }) {
                           <Package className="w-3.5 h-3.5 text-gray-400" />
                           Tra cứu đơn hàng
                         </Link>
+
                         {isAdmin && (
                           <Link
                             href="/admin"
@@ -241,18 +266,30 @@ export function Header({ onToggleMobileMenu }) {
                   ) : (
                     <div className="p-3 text-xs space-y-2">
                       <div className="font-bold text-gray-900 pb-1 border-b border-gray-100">
-                        Đăng nhập Cửa Hàng Bách Hóa Online
+                        Tài khoản khách hàng
                       </div>
+
                       <Link
-                        href="/account"
+                        href="/account/login"
                         onClick={() => setAccountMenuOpen(false)}
                         className="block w-full py-2 bg-[#1b7dae] text-white text-center rounded-xl font-bold hover:bg-[#15638c] transition-colors"
                       >
-                        Đăng nhập / Đăng ký
+                        Đăng nhập
+                      </Link>
+
+                      <Link
+                        href="/account/register"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="block w-full py-2 border border-[#1b7dae] text-[#1b7dae] text-center rounded-xl font-bold hover:bg-blue-50 transition-colors"
+                      >
+                        Đăng ký
                       </Link>
 
                       <div className="pt-2 border-t border-gray-100 space-y-1.5">
-                        <div className="text-[10px] text-gray-500 font-medium">Đăng nhập nhanh Demo:</div>
+                        <div className="text-[10px] text-gray-500 font-medium">
+                          Đăng nhập nhanh Demo:
+                        </div>
+
                         <button
                           type="button"
                           onClick={() => {
@@ -262,18 +299,9 @@ export function Header({ onToggleMobileMenu }) {
                           className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 text-[11px] text-gray-700 hover:text-[#1b7dae] font-medium flex items-center justify-between cursor-pointer"
                         >
                           <span>👤 Khách hàng (Tuấn)</span>
-                          <span className="text-[10px] text-gray-400">Thử ngay</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            demoLogin("admin");
-                            setAccountMenuOpen(false);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 text-[11px] text-gray-700 hover:text-[#1b7dae] font-medium flex items-center justify-between cursor-pointer"
-                        >
-                          <span>👑 Quản trị viên (Admin)</span>
-                          <span className="text-[10px] text-[#1b7dae] font-bold">Vào Admin</span>
+                          <span className="text-[10px] text-gray-400">
+                            Thử ngay
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -282,16 +310,20 @@ export function Header({ onToggleMobileMenu }) {
               )}
             </div>
 
-            {/* Cart Button */}
+            {/* Giỏ hàng */}
             <Link
               href="/cart"
               className="relative p-2 sm:px-3 sm:py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1b7dae] transition-colors flex items-center gap-2 group cursor-pointer"
             >
               <ShoppingBag className="w-5 h-5 group-hover:scale-110 transition-transform" />
+
               <div className="hidden sm:block text-left text-xs leading-tight">
                 <span className="block font-bold">Giỏ hàng</span>
-                <span className="text-[10px] text-gray-500 font-medium">({totalItems} món)</span>
+                <span className="text-[10px] text-gray-500 font-medium">
+                  ({totalItems} món)
+                </span>
               </div>
+
               {totalItems > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#df4c00] text-white text-[11px] font-extrabold rounded-full flex items-center justify-center shadow-xs animate-bounce">
                   {totalItems}

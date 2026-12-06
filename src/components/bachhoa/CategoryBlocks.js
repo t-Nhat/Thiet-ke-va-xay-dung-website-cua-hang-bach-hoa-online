@@ -31,8 +31,13 @@ export function CategoryBlocks({ blocks }) {
 
   useEffect(() => {
     if (blocks && blocks.length > 0) {
-      setItems(blocks);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (active) setItems(blocks);
+      });
+      return () => {
+        active = false;
+      };
     }
     let mounted = true;
     fetch("/api/homepage")

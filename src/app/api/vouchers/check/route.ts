@@ -17,25 +17,31 @@ export function POST(request: Request) {
         throw invalidInput("Mã giảm giá hoặc giỏ hàng không hợp lệ.");
       }
       const items: VoucherCartLine[] = body.items.map((item) => {
+        if (!item || typeof item !== "object") {
+          throw invalidInput("Dòng giỏ hàng không hợp lệ.");
+        }
+        const raw = item as Record<string, unknown>;
+        const productId = raw.productId;
+        const quantity = raw.quantity;
+        const unitPrice = raw.unitPrice;
         if (
-          !item ||
-          typeof item !== "object" ||
-          typeof (item as any).productId !== "string" ||
-          !(item as any).productId ||
-          !Number.isSafeInteger((item as any).quantity) ||
-          (item as any).quantity <= 0 ||
-          !Number.isSafeInteger((item as any).unitPrice) ||
-          (item as any).unitPrice < 0 ||
-          !Number.isSafeInteger((item as any).quantity * (item as any).unitPrice)
+          typeof productId !== "string" ||
+          !productId ||
+          typeof quantity !== "number" ||
+          !Number.isSafeInteger(quantity) ||
+          quantity <= 0 ||
+          typeof unitPrice !== "number" ||
+          !Number.isSafeInteger(unitPrice) ||
+          unitPrice < 0 ||
+          !Number.isSafeInteger(quantity * unitPrice)
         ) {
           throw invalidInput("Dòng giỏ hàng không hợp lệ.");
         }
-        const raw = item as any;
         return {
-          productId: raw.productId,
-          quantity: raw.quantity,
-          unitPrice: raw.unitPrice,
-          lineTotal: raw.quantity * raw.unitPrice,
+          productId,
+          quantity,
+          unitPrice,
+          lineTotal: quantity * unitPrice,
           unit: typeof raw.unit === "string" ? raw.unit : undefined,
           category: typeof raw.category === "string" ? raw.category : undefined,
         };
@@ -139,9 +145,10 @@ export async function GET(request: Request) {
       ...evaluation,
       source,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Lỗi kiểm tra mã.";
     return NextResponse.json(
-      { success: false, valid: false, message: error?.message || "Lỗi kiểm tra mã." },
+      { success: false, valid: false, message },
       { status: 500 }
     );
   }

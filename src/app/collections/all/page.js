@@ -4,12 +4,12 @@ import React, { useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Filter, ArrowUpDown, Sparkles, X, Check, Package } from "lucide-react";
-import { TopHeader } from "@/components/bachhoanhungoc/TopHeader";
-import { Header } from "@/components/bachhoanhungoc/Header";
-import { Navbar } from "@/components/bachhoanhungoc/Navbar";
-import { Footer } from "@/components/bachhoanhungoc/Footer";
-import { FloatingWidgets } from "@/components/bachhoanhungoc/FloatingWidgets";
-import { MobileNav } from "@/components/bachhoanhungoc/MobileNav";
+import { TopHeader } from "@/components/bachhoa/TopHeader";
+import { Header } from "@/components/bachhoa/Header";
+import { Navbar } from "@/components/bachhoa/Navbar";
+import { Footer } from "@/components/bachhoa/Footer";
+import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { ProductCard } from "@/components/grocery/ProductCard";
 import { useProducts } from "@/context/ProductContext";
 import { GROCERY_CATEGORIES } from "@/data/groceryData";
@@ -105,13 +105,13 @@ function CollectionsContent() {
           {(selectedCategory !== "Tất cả" ||
             selectedBrand !== "Tất cả" ||
             priceRange !== "all") && (
-            <button
-              onClick={clearFilters}
-              className="text-xs text-[#1b7dae] hover:underline flex items-center gap-1 font-bold cursor-pointer"
-            >
-              <X className="w-3 h-3" /> Đặt lại
-            </button>
-          )}
+              <button
+                onClick={clearFilters}
+                className="text-xs text-[#1b7dae] hover:underline flex items-center gap-1 font-bold cursor-pointer"
+              >
+                <X className="w-3 h-3" /> Đặt lại
+              </button>
+            )}
         </div>
 
         {/* Categories */}
@@ -125,11 +125,10 @@ function CollectionsContent() {
                 key={idx}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
-                  selectedCategory === cat
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${selectedCategory === cat
                     ? "bg-blue-50 text-[#1b7dae] font-bold border border-blue-200"
                     : "text-gray-600 hover:bg-gray-50"
-                }`}
+                  }`}
               >
                 <span>{cat}</span>
                 {selectedCategory === cat && <Check className="w-3.5 h-3.5 text-[#1b7dae]" />}
@@ -149,11 +148,10 @@ function CollectionsContent() {
                 key={idx}
                 type="button"
                 onClick={() => setSelectedBrand(brand)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  selectedBrand === brand
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${selectedBrand === brand
                     ? "bg-[#1b7dae] text-white font-bold"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
+                  }`}
               >
                 {brand}
               </button>
@@ -244,7 +242,7 @@ function CollectionsContent() {
               Không tìm thấy sản phẩm tạp hóa phù hợp
             </h3>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Thử chọn ngành hàng khác hoặc nhấn "Đặt lại bộ lọc" để xem danh mục đầy đủ.
+              Thử chọn ngành hàng khác hoặc nhấn &ldquo;Đặt lại bộ lọc&rdquo; để xem danh mục đầy đủ.
             </p>
             <button
               onClick={clearFilters}

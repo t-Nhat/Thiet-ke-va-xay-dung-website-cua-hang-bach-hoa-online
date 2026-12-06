@@ -10,7 +10,6 @@ export function HomeVoucherSection({ vouchers }) {
   const [items, setItems] = useState(vouchers && vouchers.length > 0 ? vouchers : []);
   const [copiedCode, setCopiedCode] = useState("");
   const [checkCode, setCheckCode] = useState("");
-  const [checkOrderTotal, setCheckOrderTotal] = useState(200000);
   const [checkResult, setCheckResult] = useState(null);
   const [checking, setChecking] = useState(false);
 
@@ -35,7 +34,7 @@ export function HomeVoucherSection({ vouchers }) {
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0) + "₫";
 
-  const runVoucherCheck = async (rawCode, orderTotalValue = checkOrderTotal) => {
+  const runVoucherCheck = async (rawCode) => {
     const normalized = String(rawCode || "").trim().toUpperCase();
     if (!normalized) {
       setCheckResult({
@@ -44,6 +43,11 @@ export function HomeVoucherSection({ vouchers }) {
       });
       return;
     }
+    const cartTotal = Number(cartCtx?.totalPrice || 0);
+    const matchedVoucher = items.find((v) => v.code?.toUpperCase() === normalized);
+    const previewOrderTotal =
+      cartTotal > 0 ? cartTotal : Math.max(200000, Number(matchedVoucher?.minOrder || 0));
+
     setChecking(true);
     try {
       const res = await fetch("/api/vouchers/check", {
@@ -51,7 +55,7 @@ export function HomeVoucherSection({ vouchers }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: normalized,
-          orderTotal: Number(orderTotalValue) || 0,
+          orderTotal: previewOrderTotal,
         }),
       });
       const json = await res.json();
@@ -76,13 +80,13 @@ export function HomeVoucherSection({ vouchers }) {
     cartCtx?.setAppliedVoucherCode?.(clean);
     setCheckCode(clean);
     setCopiedCode(clean);
-    runVoucherCheck(clean, checkOrderTotal);
+    runVoucherCheck(clean);
     setTimeout(() => setCopiedCode((cur) => (cur === clean ? "" : cur)), 2000);
   };
 
   const handleCheckVoucher = async (e) => {
     e.preventDefault();
-    await runVoucherCheck(checkCode, checkOrderTotal);
+    await runVoucherCheck(checkCode);
   };
 
   if (items.length === 0) return null;
@@ -111,19 +115,10 @@ export function HomeVoucherSection({ vouchers }) {
             <Tag className="w-4 h-4 text-[#1b7dae] ml-1.5 hidden sm:block shrink-0" />
             <input
               type="text"
-              placeholder="Nhập mã kiểm tra..."
+              placeholder="Nhập mã giảm giá..."
               value={checkCode}
               onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
-              className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white uppercase font-mono font-bold w-36 focus:outline-hidden focus:border-[#1b7dae]"
-            />
-            <input
-              type="number"
-              min={0}
-              step={10000}
-              value={checkOrderTotal}
-              onChange={(e) => setCheckOrderTotal(Number(e.target.value))}
-              title="Giá trị đơn thử kiểm tra (VND)"
-              className="px-2.5 py-1.5 rounded-xl border border-gray-200 bg-white font-semibold w-28 focus:outline-hidden focus:border-[#1b7dae]"
+              className="px-3.5 py-1.5 rounded-xl border border-gray-200 bg-white uppercase font-mono font-bold w-44 sm:w-52 focus:outline-hidden focus:border-[#1b7dae]"
             />
             <button
               type="submit"

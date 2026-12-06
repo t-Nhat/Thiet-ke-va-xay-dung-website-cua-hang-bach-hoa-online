@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   MessageSquare,
   ThumbsUp,
@@ -8,10 +9,31 @@ import {
   Send,
   AlertCircle,
   Filter,
+  Lock,
+  ShoppingBag,
+  LogIn,
+  ShieldCheck,
 } from "lucide-react";
 import { StarRating } from "./StarRating";
 import { useAuth } from "@/context/AuthContext";
 import { useOrders } from "@/context/OrderContext";
+
+function normalizePhone(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function normalizeCode(code) {
+  return String(code || "").trim().replace(/^#/, "").toUpperCase();
+}
+
+function orderMatchesProduct(ord, product) {
+  if (!ord || !Array.isArray(ord.items)) return false;
+  return ord.items.some(
+    (it) =>
+      (product?.id && it.product?.id === product.id) ||
+      (product?.slug && it.product?.slug === product.slug)
+  );
+}
 
 export function ReviewSection({ product, onSummaryChange }) {
   const { currentUser } = useAuth();
@@ -35,11 +57,33 @@ export function ReviewSection({ product, onSummaryChange }) {
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState({ type: "", text: "" });
 
+  // Order verification state (from URL ?reviewOrder=... or manual verification input)
+  const [verifyInput, setVerifyInput] = useState("");
+  const [verifiedContact, setVerifiedContact] = useState("");
+  const [verifiedOrderCode, setVerifiedOrderCode] = useState("");
+  const [verifiedOrderObj, setVerifiedOrderObj] = useState(null);
+  const [verifyMsg, setVerifyMsg] = useState("");
+  const [verifying, setVerifying] = useState(false);
+
   useEffect(() => {
-    if (currentUser) {
-      if (!authorName) setAuthorName(currentUser.name || "");
-      if (!authorEmail) setAuthorEmail(currentUser.email || "");
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (currentUser) {
+        setAuthorName((prev) => prev || currentUser.name || "");
+        setAuthorEmail((prev) => prev || currentUser.email || "");
+      }
+      if (typeof window !== "undefined") {
+        const qCode = new URLSearchParams(window.location.search).get("reviewOrder");
+        if (qCode) {
+          setVerifiedOrderCode(normalizeCode(qCode));
+          setVerifyInput(normalizeCode(qCode));
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [currentUser]);
 
   const fetchReviews = async () => {
@@ -69,20 +113,123 @@ export function ReviewSection({ product, onSummaryChange }) {
     fetchReviews();
   }, [product?.id, product?.slug]);
 
-  // Check if current customer has bought this product in a completed/existing order
-  const hasPurchased = useMemo(() => {
-    if (!currentUser && !authorEmail) return false;
-    const emailToCheck = (authorEmail || currentUser?.email || "").trim().toLowerCase();
-    return orders.some(
-      (ord) =>
-        ord.orderStatus !== "cancelled" &&
-        ord.recipientInfo?.senderEmail?.toLowerCase() === emailToCheck &&
-        ord.items?.some(
-          (it) =>
-            it.product?.id === product?.id || it.product?.slug === product?.slug
-        )
+  // Find qualifying purchased order for this user or verified order code/contact
+  const purchasedOrder = useMemo(() => {
+    const emails = [currentUser?.email, verifiedContact]
+      .map((e) => String(e || "").trim().toLowerCase())
+      .filter((e) => e.includes("@"));
+    const phones = [currentUser?.phone, verifiedContact]
+      .map(normalizePhone)
+      .filter((p) => p.length >= 9);
+    const targetCode = normalizeCode(verifiedOrderCode);
+
+    const allCandidateOrders = verifiedOrderObj
+      ? [verifiedOrderObj, ...orders.filter((o) => o.code !== verifiedOrderObj.code)]
+      : orders;
+
+    return (
+      allCandidateOrders.find((ord) => {
+        if (!ord || ord.orderStatus === "cancelled") return false;
+        if (!orderMatchesProduct(ord, product)) return false;
+
+        if (targetCode && normalizeCode(ord.code) === targetCode) return true;
+
+        const senderEmail = String(ord.recipientInfo?.senderEmail || "")
+          .trim()
+          .toLowerCase();
+        if (senderEmail && emails.includes(senderEmail)) return true;
+
+        const ordPhones = [
+          normalizePhone(ord.recipientInfo?.senderPhone),
+          normalizePhone(ord.recipientInfo?.recipientPhone),
+        ].filter(Boolean);
+        if (ordPhones.some((p) => phones.includes(p))) return true;
+
+        return false;
+      }) || null
     );
-  }, [orders, currentUser, authorEmail, product]);
+  }, [orders, verifiedOrderObj, currentUser, verifiedContact, verifiedOrderCode, product]);
+
+  const hasPurchased = Boolean(purchasedOrder);
+
+  const handleVerifyOrder = async (e) => {
+    e.preventDefault();
+    setVerifyMsg("");
+    const raw = verifyInput.trim();
+    if (!raw) {
+      setVerifyMsg("Vui lòng nhập mã đơn hàng (VD: TAPHOA-1082), Email hoặc SĐT đã đặt mua.");
+      return;
+    }
+
+    const upperCode = normalizeCode(raw);
+    const digits = normalizePhone(raw);
+    const isEmail = raw.includes("@");
+
+    const localMatch = orders.find((ord) => {
+      if (!ord || ord.orderStatus === "cancelled") return false;
+      if (!orderMatchesProduct(ord, product)) return false;
+      if (normalizeCode(ord.code) === upperCode) return true;
+      if (
+        isEmail &&
+        String(ord.recipientInfo?.senderEmail || "").trim().toLowerCase() === raw.toLowerCase()
+      ) {
+        return true;
+      }
+      if (digits.length >= 9) {
+        return (
+          normalizePhone(ord.recipientInfo?.recipientPhone) === digits ||
+          normalizePhone(ord.recipientInfo?.senderPhone) === digits
+        );
+      }
+      return false;
+    });
+
+    if (localMatch) {
+      setVerifiedOrderCode(normalizeCode(localMatch.code));
+      setVerifiedContact(raw);
+      setVerifiedOrderObj(localMatch);
+      setAuthorName((prev) => prev || localMatch.recipientInfo?.senderName || "");
+      setAuthorEmail((prev) => prev || localMatch.recipientInfo?.senderEmail || "");
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const qs = isEmail
+        ? `client=1`
+        : digits.length >= 9
+          ? `phone=${encodeURIComponent(digits)}`
+          : `code=${encodeURIComponent(upperCode)}`;
+      const res = await fetch(`/api/orders?${qs}`);
+      if (res.ok) {
+        const json = await res.json();
+        const apiList = Array.isArray(json.data) ? json.data : [];
+        const matched = apiList.find((ord) => {
+          if (!ord || ord.orderStatus === "cancelled") return false;
+          if (!orderMatchesProduct(ord, product)) return false;
+          if (isEmail) {
+            return (
+              String(ord.recipientInfo?.senderEmail || "").trim().toLowerCase() === raw.toLowerCase()
+            );
+          }
+          return true;
+        });
+        if (matched) {
+          setVerifiedOrderCode(normalizeCode(matched.code));
+          setVerifiedContact(raw);
+          setVerifiedOrderObj(matched);
+          setAuthorName((prev) => prev || matched.recipientInfo?.senderName || "");
+          setAuthorEmail((prev) => prev || matched.recipientInfo?.senderEmail || "");
+          setVerifying(false);
+          return;
+        }
+      }
+    } catch {}
+    setVerifying(false);
+    setVerifyMsg(
+      "Chưa tìm thấy đơn hàng hợp lệ (chưa hủy) có chứa sản phẩm này theo thông tin vừa nhập."
+    );
+  };
 
   const filteredReviews = useMemo(() => {
     if (starFilter === "all") return reviews;
@@ -94,6 +241,13 @@ export function ReviewSection({ product, onSummaryChange }) {
     e.preventDefault();
     setFormMsg({ type: "", text: "" });
 
+    if (!hasPurchased) {
+      setFormMsg({
+        type: "error",
+        text: "Chỉ khách hàng đã mua sản phẩm này mới có thể gửi đánh giá.",
+      });
+      return;
+    }
     if (!authorName.trim()) {
       setFormMsg({ type: "error", text: "Vui lòng nhập họ tên của bạn." });
       return;
@@ -113,10 +267,17 @@ export function ReviewSection({ product, onSummaryChange }) {
           productSlug: product.slug || product.id,
           productName: product.name,
           authorName: authorName.trim(),
-          authorEmail: authorEmail.trim(),
+          authorEmail:
+            authorEmail.trim() ||
+            purchasedOrder?.recipientInfo?.senderEmail ||
+            currentUser?.email ||
+            "",
+          buyerPhone:
+            purchasedOrder?.recipientInfo?.recipientPhone || currentUser?.phone || "",
+          orderCode: purchasedOrder?.code || verifiedOrderCode || "",
           rating,
           comment: comment.trim(),
-          isVerifiedPurchase: hasPurchased,
+          isVerifiedPurchase: true,
         }),
       });
       const json = await res.json();
@@ -226,95 +387,182 @@ export function ReviewSection({ product, onSummaryChange }) {
         </div>
       </div>
 
-      {/* Review Submission Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="p-5 rounded-2xl border border-blue-100 bg-blue-50/30 space-y-4 text-xs"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 className="font-extrabold text-sm text-gray-900">
-            Viết đánh giá của bạn
-          </h3>
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-gray-700">Chấm điểm:</span>
-            <StarRating
-              value={rating}
-              interactive
-              onChange={setRating}
-              size="lg"
-              showLabel
-            />
+      {/* Review Submission Form (Only unlocked for verified buyers) */}
+      {hasPurchased ? (
+        <form
+          onSubmit={handleSubmit}
+          className="p-5 rounded-2xl border border-blue-100 bg-blue-50/30 space-y-4 text-xs"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-extrabold text-sm text-gray-900">
+                Viết đánh giá của bạn
+              </h3>
+              <div className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Đã xác nhận mua từ đơn #{purchasedOrder?.code}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-gray-700">Chấm điểm:</span>
+              <StarRating
+                value={rating}
+                interactive
+                onChange={setRating}
+                size="lg"
+                showLabel
+              />
+            </div>
           </div>
-        </div>
 
-        {formMsg.text && (
-          <div
-            className={`p-3 rounded-xl border flex items-center gap-2 font-semibold ${
-              formMsg.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : "bg-red-50 border-red-200 text-red-700"
-            }`}
-          >
-            {formMsg.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
-            )}
-            <span>{formMsg.text}</span>
-          </div>
-        )}
+          {formMsg.text && (
+            <div
+              className={`p-3 rounded-xl border flex items-center gap-2 font-semibold ${
+                formMsg.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  : "bg-red-50 border-red-200 text-red-700"
+              }`}
+            >
+              {formMsg.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{formMsg.text}</span>
+            </div>
+          )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block font-bold text-gray-700 mb-1">Họ và tên *</label>
-            <input
-              type="text"
-              required
-              placeholder="Ví dụ: Nguyễn Văn An"
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Họ và tên *</label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: Nguyễn Văn An"
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">
+                Email đặt hàng
+              </label>
+              <input
+                type="email"
+                placeholder="example@gmail.com"
+                value={authorEmail}
+                onChange={(e) => setAuthorEmail(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
+              />
+            </div>
           </div>
+
           <div>
             <label className="block font-bold text-gray-700 mb-1">
-              Email (tùy chọn)
+              Nhận xét chi tiết *
             </label>
-            <input
-              type="email"
-              placeholder="example@gmail.com"
-              value={authorEmail}
-              onChange={(e) => setAuthorEmail(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
+            <textarea
+              rows={3}
+              required
+              placeholder="Chất lượng sản phẩm, hạn sử dụng, đóng gói, tốc độ giao hàng..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              className="w-full p-3 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
             />
           </div>
-        </div>
 
-        <div>
-          <label className="block font-bold text-gray-700 mb-1">
-            Nhận xét chi tiết *
-          </label>
-          <textarea
-            rows={3}
-            required
-            placeholder="Chất lượng sản phẩm, hạn sử dụng, đóng gói, tốc độ giao hàng..."
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            className="w-full p-3 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
-          />
-        </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2.5 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {submitting ? "Đang gửi đánh giá..." : "Gửi Đánh Giá"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="p-5 sm:p-6 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-4 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm text-gray-900">
+                  Chỉ khách hàng đã mua sản phẩm này mới được đánh giá
+                </h3>
+                <p className="text-gray-600 mt-1 leading-relaxed">
+                  {currentUser ? (
+                    <>
+                      Tài khoản <strong>{currentUser.email}</strong> chưa có đơn hàng nào chứa{" "}
+                      <strong>{product?.name}</strong>. Vui lòng đặt mua sản phẩm trước, hoặc vào mục{" "}
+                      <Link href="/account" className="text-[#1b7dae] font-bold hover:underline">
+                        Đơn hàng của tôi
+                      </Link>{" "}
+                      để chọn sản phẩm đã mua cần đánh giá.
+                    </>
+                  ) : (
+                    <>
+                      Vui lòng đăng nhập tài khoản đã mua hàng, hoặc xác minh nhanh bằng Mã đơn hàng / Email / SĐT bạn đã dùng khi đặt mua{" "}
+                      <strong>{product?.name}</strong>.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 py-2.5 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!currentUser ? (
+                <Link
+                  href="/account/login"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white font-bold transition-colors"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Đăng nhập tài khoản
+                </Link>
+              ) : (
+                <Link
+                  href="/account"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-[#1b7dae] text-gray-700 hover:text-[#1b7dae] font-bold transition-colors"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  Đơn hàng của tôi
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleVerifyOrder}
+            className="pt-3 border-t border-amber-200/70 flex flex-col sm:flex-row gap-2"
           >
-            <Send className="w-3.5 h-3.5" />
-            {submitting ? "Đang gửi đánh giá..." : "Gửi Đánh Giá"}
-          </button>
+            <input
+              type="text"
+              value={verifyInput}
+              onChange={(e) => setVerifyInput(e.target.value)}
+              placeholder="Đã mua trước đó? Nhập Mã đơn (VD: TAPHOA-1082), Email hoặc SĐT đặt hàng..."
+              className="flex-1 px-3.5 py-2 rounded-xl border border-amber-200 bg-white focus:outline-hidden focus:border-[#1b7dae]"
+            />
+            <button
+              type="submit"
+              disabled={verifying}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              {verifying ? "Đang kiểm tra..." : "Xác minh đơn đã mua"}
+            </button>
+          </form>
+
+          {verifyMsg && (
+            <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2 font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{verifyMsg}</span>
+            </div>
+          )}
         </div>
-      </form>
+      )}
 
       {/* Filter Pills */}
       <div className="flex flex-wrap items-center gap-2 text-xs">

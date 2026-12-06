@@ -1,3 +1,5 @@
+import fs from "fs/promises";
+import path from "path";
 import { NextResponse } from "next/server";
 import {
   listReviewsRepo,
@@ -5,7 +7,107 @@ import {
   markReviewHelpfulRepo,
 } from "@/lib/dataStore";
 import Product from "@/models/Product";
+import Order from "@/models/Order";
 import { connectToDatabase } from "@/lib/mongodb";
+import { currentUser } from "@/lib/auth";
+import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
+
+const ORDERS_FILE = path.join(process.cwd(), ".data", "orders.json");
+
+function normalizePhone(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function normalizeCode(code) {
+  return String(code || "").trim().replace(/^#/, "").toUpperCase();
+}
+
+function orderHasProduct(order, productId, productSlug) {
+  if (!order || !Array.isArray(order.items)) return false;
+  return order.items.some((item) => {
+    const p = item?.product || {};
+    const itemPid = String(p.id || item?.productId || "");
+    const itemSlug = String(p.slug || item?.productSlug || "");
+    return Boolean(
+      (productId && itemPid && itemPid === String(productId)) ||
+        (productSlug && itemSlug && itemSlug === String(productSlug))
+    );
+  });
+}
+
+async function loadOrdersForReviewVerification() {
+  const combined = [...INITIAL_GROCERY_ORDERS];
+
+  try {
+    const raw = await fs.readFile(ORDERS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      combined.unshift(...parsed);
+    }
+  } catch {}
+
+  if (process.env.MONGODB_URI) {
+    try {
+      await connectToDatabase();
+      const docs = await Order.find({ orderStatus: { $ne: "cancelled" } }).lean();
+      if (Array.isArray(docs) && docs.length > 0) {
+        combined.unshift(...docs);
+      }
+    } catch {}
+  }
+
+  return combined;
+}
+
+async function findVerifiedPurchaseOrder({
+  productId,
+  productSlug,
+  authorEmail,
+  buyerPhone,
+  orderCode,
+}) {
+  const actor = await currentUser().catch(() => null);
+  const emailsToMatch = [authorEmail, actor?.email]
+    .map((e) => String(e || "").trim().toLowerCase())
+    .filter(Boolean);
+  const phonesToMatch = [buyerPhone, actor?.phone]
+    .map(normalizePhone)
+    .filter(Boolean);
+  const cleanOrderCode = normalizeCode(orderCode);
+
+  if (emailsToMatch.length === 0 && phonesToMatch.length === 0 && !cleanOrderCode) {
+    return null;
+  }
+
+  const orders = await loadOrdersForReviewVerification();
+  return (
+    orders.find((ord) => {
+      if (!ord || ord.orderStatus === "cancelled") return false;
+      if (!orderHasProduct(ord, productId, productSlug)) return false;
+
+      if (cleanOrderCode && normalizeCode(ord.code) === cleanOrderCode) {
+        return true;
+      }
+
+      const senderEmail = String(ord.recipientInfo?.senderEmail || "")
+        .trim()
+        .toLowerCase();
+      if (senderEmail && emailsToMatch.includes(senderEmail)) {
+        return true;
+      }
+
+      const ordPhones = [
+        normalizePhone(ord.recipientInfo?.senderPhone),
+        normalizePhone(ord.recipientInfo?.recipientPhone),
+      ].filter(Boolean);
+      if (ordPhones.some((p) => phonesToMatch.includes(p))) {
+        return true;
+      }
+
+      return false;
+    }) || null
+  );
+}
 
 function computeSummary(reviews) {
   const totalReviews = reviews.length;
@@ -51,7 +153,17 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { productId, productSlug, productName, authorName, authorEmail, rating, comment, isVerifiedPurchase } = body;
+    const {
+      productId,
+      productSlug,
+      productName,
+      authorName,
+      authorEmail,
+      buyerPhone,
+      orderCode,
+      rating,
+      comment,
+    } = body;
 
     if (!productId && !productSlug) {
       return NextResponse.json(
@@ -80,15 +192,34 @@ export async function POST(request) {
       );
     }
 
+    const verifiedOrder = await findVerifiedPurchaseOrder({
+      productId,
+      productSlug,
+      authorEmail,
+      buyerPhone,
+      orderCode,
+    });
+
+    if (!verifiedOrder) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Chỉ khách hàng đã mua sản phẩm này (đơn hàng không bị hủy) mới có thể gửi đánh giá.",
+        },
+        { status: 403 }
+      );
+    }
+
     const { data: created, source } = await createReviewRepo({
       productId: productId || productSlug,
       productSlug: productSlug || productId,
       productName,
       authorName,
-      authorEmail,
+      authorEmail: authorEmail || verifiedOrder.recipientInfo?.senderEmail || "",
       rating: numericRating,
       comment,
-      isVerifiedPurchase,
+      isVerifiedPurchase: true,
     });
 
     const { data: allForProduct } = await listReviewsRepo({

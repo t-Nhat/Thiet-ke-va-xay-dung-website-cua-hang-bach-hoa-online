@@ -18,6 +18,7 @@ import {
   Tag,
   Sparkles,
   ShieldCheck,
+  Star,
 } from "lucide-react";
 import { TopHeader } from "@/components/bachhoa/TopHeader";
 import { Header } from "@/components/bachhoa/Header";
@@ -477,29 +478,51 @@ function OrderTrackingContent() {
               </h3>
 
               <div className="divide-y divide-gray-100 max-h-72 overflow-y-auto pr-1">
-                {currentOrder.items?.map((item, idx) => (
-                  <div key={idx} className="py-3 flex items-center gap-3.5 text-xs">
-                    <img
-                      src={item.product?.image}
-                      alt={item.product?.name}
-                      className="w-14 h-14 object-contain rounded-xl border border-gray-200 p-1 shrink-0 bg-gray-50"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-gray-900 line-clamp-1">
-                        {item.product?.name}
-                      </h4>
-                      <div className="text-[11px] text-gray-500">
-                        {item.product?.unit ? `ĐVT: ${item.product.unit}` : ""} • SL: x{item.quantity}
+                {currentOrder.items?.map((item, idx) => {
+                  const itemSlug = item.product?.slug || item.product?.id;
+                  return (
+                    <div key={idx} className="py-3 flex items-center gap-3.5 text-xs">
+                      <img
+                        src={item.product?.image}
+                        alt={item.product?.name}
+                        className="w-14 h-14 object-contain rounded-xl border border-gray-200 p-1 shrink-0 bg-gray-50"
+                      />
+                      <div className="flex-1 min-w-0">
+                        {itemSlug ? (
+                          <Link
+                            href={`/products/${itemSlug}`}
+                            className="font-bold text-gray-900 hover:text-[#1b7dae] line-clamp-1 block"
+                          >
+                            {item.product?.name}
+                          </Link>
+                        ) : (
+                          <h4 className="font-bold text-gray-900 line-clamp-1">
+                            {item.product?.name}
+                          </h4>
+                        )}
+                        <div className="text-[11px] text-gray-500">
+                          {item.product?.unit ? `ĐVT: ${item.product.unit}` : ""} • SL: x{item.quantity}
+                        </div>
+                        <div className="font-bold text-[#df4c00] mt-0.5">
+                          {formatPrice(item.product?.price || 0)}
+                        </div>
                       </div>
-                      <div className="font-bold text-[#df4c00] mt-0.5">
-                        {formatPrice(item.product?.price || 0)}
+                      <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">
+                        {currentOrder.orderStatus !== "cancelled" && itemSlug && (
+                          <Link
+                            href={`/products/${itemSlug}?reviewOrder=${encodeURIComponent(currentOrder.code)}#reviews-section`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 font-bold text-[11px] transition-colors"
+                          >
+                            <Star className="w-3 h-3 fill-current" /> Đánh giá
+                          </Link>
+                        )}
+                        <div className="font-extrabold text-gray-900 text-sm">
+                          {formatPrice((item.product?.price || 0) * item.quantity)}
+                        </div>
                       </div>
                     </div>
-                    <div className="font-extrabold text-gray-900 text-sm">
-                      {formatPrice((item.product?.price || 0) * item.quantity)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Price Summary */}

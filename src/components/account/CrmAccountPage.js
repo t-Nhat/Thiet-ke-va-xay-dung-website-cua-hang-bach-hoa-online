@@ -18,6 +18,7 @@ import {
   Trash2,
   XCircle,
   Award,
+  Star,
 } from "lucide-react";
 import { TopHeader } from "@/components/bachhoa/TopHeader";
 import { Header } from "@/components/bachhoa/Header";
@@ -424,26 +425,48 @@ export default function AccountPage() {
 
                             {/* Items List */}
                             <div className="py-3 space-y-2">
-                              {ord.items?.map((item, idx) => (
-                                <div key={idx} className="flex items-center gap-3 text-xs">
-                                  <img
-                                    src={item.product?.image}
-                                    alt={item.product?.name}
-                                    className="w-12 h-12 rounded-lg object-contain border border-gray-200 p-0.5 bg-gray-50"
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-gray-800 truncate">
-                                      {item.product?.name}
+                              {ord.items?.map((item, idx) => {
+                                const itemSlug = item.product?.slug || item.product?.id;
+                                return (
+                                  <div key={idx} className="flex items-center gap-3 text-xs">
+                                    <img
+                                      src={item.product?.image}
+                                      alt={item.product?.name}
+                                      className="w-12 h-12 rounded-lg object-contain border border-gray-200 p-0.5 bg-gray-50"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      {itemSlug ? (
+                                        <Link
+                                          href={`/products/${itemSlug}`}
+                                          className="font-bold text-gray-800 hover:text-[#1b7dae] truncate block"
+                                        >
+                                          {item.product?.name}
+                                        </Link>
+                                      ) : (
+                                        <div className="font-bold text-gray-800 truncate">
+                                          {item.product?.name}
+                                        </div>
+                                      )}
+                                      <div className="text-gray-400 text-[11px]">
+                                        {item.product?.unit ? `ĐVT: ${item.product.unit}` : ""} • SL: x{item.quantity}
+                                      </div>
                                     </div>
-                                    <div className="text-gray-400 text-[11px]">
-                                      {item.product?.unit ? `ĐVT: ${item.product.unit}` : ""} • SL: x{item.quantity}
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      {ord.orderStatus !== "cancelled" && itemSlug && (
+                                        <Link
+                                          href={`/products/${itemSlug}?reviewOrder=${encodeURIComponent(ord.code)}#reviews-section`}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 font-bold text-[11px] transition-colors"
+                                        >
+                                          <Star className="w-3 h-3 fill-current" /> Đánh giá
+                                        </Link>
+                                      )}
+                                      <div className="font-bold text-gray-900">
+                                        {formatPrice((item.product?.price || 0) * item.quantity)}
+                                      </div>
                                     </div>
                                   </div>
-                                  <div className="font-bold text-gray-900">
-                                    {formatPrice((item.product?.price || 0) * item.quantity)}
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
 
                             {/* Recipient info & total */}

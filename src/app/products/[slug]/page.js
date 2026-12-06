@@ -28,6 +28,14 @@ import { ReviewSection } from "@/components/reviews/ReviewSection";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductContext";
 import { DEFAULT_GROCERY_PRODUCTS } from "@/data/groceryData";
+import { NOODLE_PRODUCTS, CATALOG_PRODUCTS, FLASH_SALE_PRODUCTS } from "@/data/mockData";
+
+const FALLBACK_CATALOG_LOOKUP = [
+  ...DEFAULT_GROCERY_PRODUCTS,
+  ...NOODLE_PRODUCTS,
+  ...CATALOG_PRODUCTS,
+  ...FLASH_SALE_PRODUCTS,
+];
 
 export default function ProductDetailPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,11 +68,41 @@ function ProductDetailContent() {
   const [added, setAdded] = useState(false);
   const [reviewSummary, setReviewSummary] = useState(null);
 
-  // Find product by slug or id
+  // Find product by slug or id across store & static catalogs
+  const normalizedSlug = decodeURIComponent(String(rawSlug || "")).trim();
   const product =
-    getProductBySlug(rawSlug) ||
-    products.find((p) => p.slug === rawSlug || p.id === rawSlug) ||
-    DEFAULT_GROCERY_PRODUCTS[0];
+    getProductBySlug(normalizedSlug) ||
+    products.find((p) => p.slug === normalizedSlug || p.id === normalizedSlug) ||
+    FALLBACK_CATALOG_LOOKUP.find((p) => p.slug === normalizedSlug || p.id === normalizedSlug) ||
+    null;
+
+  if (!product) {
+    return (
+      <main className="max-w-[1200px] mx-auto px-4 py-16 text-center space-y-4">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-xs p-8 max-w-md mx-auto space-y-4">
+          <Package className="w-12 h-12 text-gray-300 mx-auto" />
+          <h1 className="text-xl font-black text-gray-900">Không tìm thấy sản phẩm</h1>
+          <p className="text-xs text-gray-500">
+            Sản phẩm bạn tìm kiếm hiện không tồn tại hoặc đường dẫn đã thay đổi.
+          </p>
+          <div className="flex justify-center gap-2 pt-2">
+            <Link
+              href="/collections/all"
+              className="px-4 py-2.5 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white text-xs font-bold"
+            >
+              Xem tất cả sản phẩm
+            </Link>
+            <Link
+              href="/"
+              className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold"
+            >
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   const isFavorited = wishlist.includes(product.id);
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p) + "₫";

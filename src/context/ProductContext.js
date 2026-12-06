@@ -2,8 +2,53 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { DEFAULT_GROCERY_PRODUCTS, sanitizeProductsList } from "@/data/groceryData";
+import { NOODLE_PRODUCTS, CATALOG_PRODUCTS, FLASH_SALE_PRODUCTS } from "@/data/mockData";
 
 const ProductContext = createContext(undefined);
+
+function buildDefaultStoreProducts() {
+  const seenSlugs = new Set(DEFAULT_GROCERY_PRODUCTS.map((p) => p.slug));
+  const merged = [...DEFAULT_GROCERY_PRODUCTS];
+  for (const extra of [...NOODLE_PRODUCTS, ...CATALOG_PRODUCTS]) {
+    if (
+      !extra?.slug ||
+      seenSlugs.has(extra.slug) ||
+      extra.slug === "mi-ly-modern-lau-thai-tom-67g" ||
+      extra.slug === "thuc-uong-lua-mach-milo-activego-nestle-hu-400g"
+    ) {
+      continue;
+    }
+    seenSlugs.add(extra.slug);
+    merged.push({
+      soldCount: 85,
+      rating: 4.9,
+      reviewsCount: 12,
+      brand: "Việt Nam",
+      origin: "Việt Nam",
+      ...extra,
+    });
+  }
+  return merged;
+}
+
+const DEFAULT_STORE_PRODUCTS = buildDefaultStoreProducts();
+const EXTRA_SLUG_LOOKUP_PRODUCTS = [
+  ...DEFAULT_STORE_PRODUCTS,
+  ...NOODLE_PRODUCTS,
+  ...CATALOG_PRODUCTS,
+  ...FLASH_SALE_PRODUCTS,
+];
+
+function mergeWithMissingDefaults(list) {
+  const sanitized = sanitizeProductsList(list);
+  const existingKeys = new Set(
+    sanitized.flatMap((p) => [p.slug, p.id].filter(Boolean))
+  );
+  const extras = DEFAULT_STORE_PRODUCTS.filter(
+    (d) => !existingKeys.has(d.slug) && !existingKeys.has(d.id)
+  );
+  return extras.length > 0 ? [...sanitized, ...extras] : sanitized;
+}
 
 function slugify(text) {
   return text
@@ -19,7 +64,7 @@ function slugify(text) {
 }
 
 export function ProductProvider({ children }) {
-  const [products, setProducts] = useState(DEFAULT_GROCERY_PRODUCTS);
+  const [products, setProducts] = useState(DEFAULT_STORE_PRODUCTS);
   const [isLoading, setIsLoading] = useState(false);
 
   const fetchProducts = async () => {
@@ -34,11 +79,11 @@ export function ProductProvider({ children }) {
           ? json.items
           : null;
         if (incoming && incoming.length > 0 && json.source !== "fallback_defaults") {
-          const sanitized = sanitizeProductsList(incoming);
-          setProducts(sanitized);
+          const merged = mergeWithMissingDefaults(incoming);
+          setProducts(merged);
           try {
-            localStorage.setItem("bachhoanhungoc_products", JSON.stringify(sanitized));
-          } catch (e) {}
+            localStorage.setItem("bachhoanhungoc_products", JSON.stringify(merged));
+          } catch {}
           return;
         }
       }
@@ -54,14 +99,14 @@ export function ProductProvider({ children }) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const sanitized = sanitizeProductsList(parsed);
-          setProducts(sanitized);
-          localStorage.setItem("bachhoanhungoc_products", JSON.stringify(sanitized));
+          const merged = mergeWithMissingDefaults(parsed);
+          setProducts(merged);
+          localStorage.setItem("bachhoanhungoc_products", JSON.stringify(merged));
           return;
         }
       }
-      localStorage.setItem("bachhoanhungoc_products", JSON.stringify(DEFAULT_GROCERY_PRODUCTS));
-    } catch (e) {}
+      localStorage.setItem("bachhoanhungoc_products", JSON.stringify(DEFAULT_STORE_PRODUCTS));
+    } catch {}
   };
 
   useEffect(() => {
@@ -73,10 +118,10 @@ export function ProductProvider({ children }) {
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(sanitizeProductsList(parsed));
+            setProducts(mergeWithMissingDefaults(parsed));
           }
         }
-      } catch (e) {}
+      } catch {}
     };
 
     window.addEventListener("bachhoanhungoc_products_updated", handleProductsSync);
@@ -167,18 +212,28 @@ export function ProductProvider({ children }) {
   };
 
   const resetProducts = async () => {
-    saveProducts(DEFAULT_GROCERY_PRODUCTS);
+    saveProducts(DEFAULT_STORE_PRODUCTS);
     try {
       await fetch("/api/seed", { method: "POST" });
-    } catch (e) {}
+    } catch {}
   };
 
   const getProductBySlug = (slug) => {
-    return products.find((p) => p.slug === slug || p.id === slug || p._id === slug);
+    const key = decodeURIComponent(String(slug || "")).trim();
+    if (!key) return undefined;
+    return (
+      products.find((p) => p.slug === key || p.id === key || p._id === key) ||
+      EXTRA_SLUG_LOOKUP_PRODUCTS.find((p) => p.slug === key || p.id === key)
+    );
   };
 
   const getProductById = (id) => {
-    return products.find((p) => p.id === id || p._id === id);
+    const key = String(id || "").trim();
+    if (!key) return undefined;
+    return (
+      products.find((p) => p.id === key || p._id === key) ||
+      EXTRA_SLUG_LOOKUP_PRODUCTS.find((p) => p.id === key)
+    );
   };
 
   return (

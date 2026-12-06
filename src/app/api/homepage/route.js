@@ -133,17 +133,23 @@ export async function GET() {
         totalStock: (p.stock || 50) + (p.soldCount || 30),
       }));
 
-    // 6. Noodle Section Products (combining DB noodle products + rich noodle items linking to products)
+    // 6. Noodle Section Products (combining DB noodle products + rich noodle items with their own slugs)
     const dbNoodles = enrichedProducts.filter(
       (p) => p.category === "Mì, cháo, phở, bún ăn liền"
     );
     const noodleExtras = NOODLE_PRODUCTS.filter(
-      (np) => !dbNoodles.some((dp) => dp.name.toLowerCase() === np.name.toLowerCase())
+      (np) =>
+        !dbNoodles.some(
+          (dp) =>
+            dp.slug === np.slug ||
+            dp.name.toLowerCase() === np.name.toLowerCase() ||
+            (dp.name.toLowerCase().includes("modern") && np.name.toLowerCase().includes("modern"))
+        )
     ).map((np) => ({
       ...np,
-      slug: "mi-hao-hao-tom-chua-cay-goi-75g",
-      category: "Mì, cháo, phở, bún ăn liền",
-      unit: "Gói / Ly",
+      slug: np.slug || np.id,
+      category: np.category || "Mì, cháo, phở, bún ăn liền",
+      unit: np.unit || "Gói / Ly",
     }));
     const noodleProducts = [...dbNoodles, ...noodleExtras].slice(0, 9);
 

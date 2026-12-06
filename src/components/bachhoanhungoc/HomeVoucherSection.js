@@ -2,16 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Ticket, Copy, Check, Search, CheckCircle2, AlertCircle, Tag } from "lucide-react";
+import { Ticket, Copy, Check, ArrowRight } from "lucide-react";
 import { useOptionalCart } from "@/context/CartContext";
 
 export function HomeVoucherSection({ vouchers }) {
   const cartCtx = useOptionalCart();
   const [items, setItems] = useState(vouchers && vouchers.length > 0 ? vouchers : []);
   const [copiedCode, setCopiedCode] = useState("");
-  const [checkCode, setCheckCode] = useState("");
-  const [checkResult, setCheckResult] = useState(null);
-  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (vouchers && vouchers.length > 0) {
@@ -34,39 +31,6 @@ export function HomeVoucherSection({ vouchers }) {
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0) + "₫";
 
-  const runVoucherCheck = async (rawCode) => {
-    const normalized = String(rawCode || "").trim().toUpperCase();
-    if (!normalized) {
-      setCheckResult({
-        valid: false,
-        message: "Vui lòng nhập mã giảm giá hoặc bấm Lưu mã bên dưới để kiểm tra.",
-      });
-      return;
-    }
-    const cartTotal = Number(cartCtx?.totalPrice || 0);
-    const matchedVoucher = items.find((v) => v.code?.toUpperCase() === normalized);
-    const previewOrderTotal =
-      cartTotal > 0 ? cartTotal : Math.max(200000, Number(matchedVoucher?.minOrder || 0));
-
-    setChecking(true);
-    try {
-      const res = await fetch("/api/vouchers/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: normalized,
-          orderTotal: previewOrderTotal,
-        }),
-      });
-      const json = await res.json();
-      setCheckResult(json);
-    } catch {
-      setCheckResult({ valid: false, message: "Không thể kiểm tra mã lúc này." });
-    } finally {
-      setChecking(false);
-    }
-  };
-
   const handleCopy = (code) => {
     const clean = String(code || "").trim().toUpperCase();
     try {
@@ -78,15 +42,8 @@ export function HomeVoucherSection({ vouchers }) {
       localStorage.setItem("bachhoanhungoc_cart_voucher", clean);
     } catch {}
     cartCtx?.setAppliedVoucherCode?.(clean);
-    setCheckCode(clean);
     setCopiedCode(clean);
-    runVoucherCheck(clean);
     setTimeout(() => setCopiedCode((cur) => (cur === clean ? "" : cur)), 2000);
-  };
-
-  const handleCheckVoucher = async (e) => {
-    e.preventDefault();
-    await runVoucherCheck(checkCode);
   };
 
   if (items.length === 0) return null;
@@ -94,7 +51,7 @@ export function HomeVoucherSection({ vouchers }) {
   return (
     <section className="max-w-[1200px] mx-auto px-4 mt-8">
       <div className="bg-white rounded-3xl border border-blue-100 shadow-xs p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1b7dae] text-[11px] font-black mb-1 border border-blue-100">
               <Ticket className="w-3.5 h-3.5" /> KHO MÃ GIẢM GIÁ BÁCH HÓA ONLINE
@@ -103,69 +60,17 @@ export function HomeVoucherSection({ vouchers }) {
               Săn Voucher Ưu Đãi Mua Sắm Tiết Kiệm
             </h2>
             <p className="text-xs text-gray-500">
-              Sao chép hoặc kiểm tra điều kiện áp dụng trước khi thanh toán tại giỏ hàng
+              Bấm Lưu mã để sao chép và tự động áp dụng khi thanh toán tại giỏ hàng
             </p>
           </div>
 
-          {/* Quick API Voucher Checker */}
-          <form
-            onSubmit={handleCheckVoucher}
-            className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 p-2 rounded-2xl border border-gray-200 text-xs"
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-xl bg-blue-50 hover:bg-[#1b7dae] text-[#1b7dae] hover:text-white border border-blue-200 text-xs font-bold transition-colors shrink-0"
           >
-            <Tag className="w-4 h-4 text-[#1b7dae] ml-1.5 hidden sm:block shrink-0" />
-            <input
-              type="text"
-              placeholder="Nhập mã giảm giá..."
-              value={checkCode}
-              onChange={(e) => setCheckCode(e.target.value.toUpperCase())}
-              className="px-3.5 py-1.5 rounded-xl border border-gray-200 bg-white uppercase font-mono font-bold w-44 sm:w-52 focus:outline-hidden focus:border-[#1b7dae]"
-            />
-            <button
-              type="submit"
-              disabled={checking}
-              className="px-3.5 py-1.5 rounded-xl bg-[#1b7dae] hover:bg-[#15638c] text-white font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-            >
-              <Search className="w-3.5 h-3.5" />
-              {checking ? "Đang kiểm..." : "Kiểm tra mã"}
-            </button>
-          </form>
+            Dùng tại Giỏ hàng <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
-
-        {checkResult && (
-          <div
-            className={`p-3 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 ${
-              checkResult.valid
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-amber-50 border-amber-200 text-amber-800"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              {checkResult.valid ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              )}
-              <span>
-                {checkResult.message}
-                {checkResult.valid && checkResult.voucher?.endDate && (
-                  <span className="ml-2 text-[11px] opacity-80">
-                    (HSD: {checkResult.voucher.endDate} • Còn{" "}
-                    {checkResult.voucher.usageLimit - checkResult.voucher.usedCount} lượt)
-                  </span>
-                )}
-              </span>
-            </div>
-            {checkResult.valid && checkResult.voucher && (
-              <Link
-                href={`/cart`}
-                onClick={() => handleCopy(checkResult.voucher.code)}
-                className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0"
-              >
-                Dùng tại Giỏ hàng
-              </Link>
-            )}
-          </div>
-        )}
 
         {/* Voucher Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">

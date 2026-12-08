@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logout } from "@/app/account/actions";
 import {
   LayoutDashboard,
   Package,
@@ -240,6 +241,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               <span>Quản trị viên</span>
             </div>
+            <form action={logout}>
+              <button type="submit" className="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+                Đăng xuất
+              </button>
+            </form>
           </div>
         </header>
 

@@ -14,6 +14,7 @@ import { DEFAULT_SEED_PRODUCTS } from "@/lib/db/schema";
 import { setupCommerceTestDatabase } from "./helpers/commerce-db";
 
 const route = vi.hoisted(() => ({ slug: "", search: "", redirect: vi.fn() }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ isAuthenticated: true, isAdmin: false }) }));
 vi.mock("next/navigation", async (original) => ({
   ...await original<typeof import("next/navigation")>(),
   useParams: () => ({ slug: route.slug }),

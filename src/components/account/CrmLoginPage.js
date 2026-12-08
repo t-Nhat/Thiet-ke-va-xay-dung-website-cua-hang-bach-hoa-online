@@ -10,11 +10,8 @@ import {
   Mail,
   Eye,
   EyeOff,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
-  UserCheck,
-  ShieldCheck,
 } from "lucide-react";
 import { TopHeader } from "@/components/bachhoa/TopHeader";
 import { Header } from "@/components/bachhoa/Header";
@@ -26,7 +23,7 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, demoLogin } = useAuth();
+  const { login } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [email, setEmail] = useState("");
@@ -54,18 +51,6 @@ export default function LoginPage() {
     } else {
       setErrorMessage(res.message);
     }
-  };
-
-  const handleQuickDemo = async (role = "customer") => {
-    await demoLogin(role);
-    setSuccessMessage(
-      role === "admin"
-        ? "Đăng nhập thành công với tài khoản Quản Trị Viên (Admin)!"
-        : "Đăng nhập thành công với tài khoản Khách Hàng Thân Thiết (Tuấn)!"
-    );
-    setTimeout(() => {
-      router.push(role === "admin" ? "/admin" : "/account");
-    }, 500);
   };
 
   return (
@@ -97,33 +82,6 @@ export default function LoginPage() {
               </h1>
               <p className="text-xs text-gray-500 mt-1">
                 Theo dõi đơn hàng tạp hóa và tích điểm đổi quà thành viên
-              </p>
-            </div>
-
-            {/* Quick Demo Login Box */}
-            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200">
-              <div className="flex items-center gap-1.5 font-bold text-xs text-blue-900 mb-2">
-                <Sparkles className="w-4 h-4 text-[#1b7dae]" />
-                <span>Đăng nhập thử nghiệm nhanh 1 Click:</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo("customer")}
-                  className="py-2.5 px-3 rounded-xl bg-white border border-blue-200 hover:border-blue-400 text-[#1b7dae] hover:bg-blue-50 text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <UserCheck className="w-3.5 h-3.5" /> Khách hàng Demo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo("admin")}
-                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1b7dae] to-[#0284c7] text-white text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-95"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" /> Admin Quản Trị
-                </button>
-              </div>
-              <p className="text-[10px] text-gray-500 mt-2 text-center">
-                Hoặc nhập thông tin email bên dưới để đăng nhập
               </p>
             </div>
 
@@ -169,7 +127,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? "text" : "password"}
                     required
-                    placeholder="Mật khẩu (mặc định: 123 hoặc admin)"
+                    placeholder="Nhập mật khẩu"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#1b7dae]"

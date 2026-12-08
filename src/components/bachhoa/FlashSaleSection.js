@@ -52,7 +52,7 @@ export function FlashSaleSection({ products }) {
   const formatPrice = (price) => new Intl.NumberFormat("vi-VN").format(price || 0) + "₫";
 
   const handleAdd = (product) => {
-    addToCart(product, 1);
+    if (!addToCart(product, 1)) return;
     setAddedId(product.id);
     setTimeout(() => setAddedId(null), 1200);
   };

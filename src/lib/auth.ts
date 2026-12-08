@@ -52,6 +52,11 @@ export async function sessionUser(token?: string) {
 
   if (hasPostgresConfig()) {
     const pgUser = await findPgSessionUser(tokenHash);
+    if (pgUser?.role === "ADMIN") {
+      if (!process.env.DATABASE_URL) return null;
+      const account = await db.user.findUnique({ where: { email: pgUser.email }, select: publicProfile });
+      return account?.role === "ADMIN" ? account : null;
+    }
     if (pgUser) return pgUser;
   }
 
@@ -80,9 +85,6 @@ export async function endSession() {
 }
 
 export async function adminAccessError() {
-  if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL && process.env.NODE_ENV !== "production") {
-    return null;
-  }
   const user = await currentUser();
   if (user?.role === "ADMIN") return null;
   return Response.json(

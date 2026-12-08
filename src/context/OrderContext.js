@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
+import { useAuth } from "@/context/AuthContext";
 
 const OrderContext = createContext(undefined);
 
@@ -79,56 +80,28 @@ function generateStatusHistory(currentStatus, customTime) {
 }
 
 export function OrderProvider({ children }) {
-  const [orders, setOrders] = useState(INITIAL_GROCERY_ORDERS);
+  const { currentUser, isAdmin } = useAuth();
+  const userId = currentUser?.id;
+  const [orderState, setOrderState] = useState({ userId: null, orders: [] });
+  const orders = orderState.userId === userId ? orderState.orders : [];
 
-  const fetchOrders = async () => {
-    try {
-      const res = await fetch("/api/orders?client=1");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.source === "postgresql" && Array.isArray(json.data) && json.data.length > 0) {
-          setOrders(json.data);
-          try {
-            localStorage.setItem("bachhoanhungoc_orders", JSON.stringify(json.data));
-          } catch (e) {}
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn("API /api/orders unreachable, fallback to localStorage:", e);
-    }
-
-    try {
-      const saved = localStorage.getItem("bachhoanhungoc_orders");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOrders(parsed);
-          return;
-        }
-      }
-      localStorage.setItem("bachhoanhungoc_orders", JSON.stringify(INITIAL_GROCERY_ORDERS));
-    } catch (e) {}
-  };
+  const fetchOrders = React.useCallback(async (signal) => {
+    if (!userId) return;
+    const response = await fetch("/api/orders?client=1", { signal, cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!signal?.aborted && Array.isArray(data.data)) setOrderState({ userId, orders: data.data });
+  }, [userId]);
 
   useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) void fetchOrders();
+    const controller = new AbortController();
+    fetchOrders(controller.signal).catch((error) => {
+      if (error.name !== "AbortError") console.warn("Không thể tải đơn hàng:", error);
     });
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [fetchOrders]);
 
-  const saveOrders = (updatedOrders) => {
-    setOrders(updatedOrders);
-    try {
-      localStorage.setItem("bachhoanhungoc_orders", JSON.stringify(updatedOrders));
-    } catch (e) {
-      console.error("Failed to save orders:", e);
-    }
-  };
+  const saveOrders = (updatedOrders) => setOrderState({ userId, orders: updatedOrders });
 
   const adjustLocalInventory = (items, direction = -1) => {
     if (!items || !Array.isArray(items)) return;
@@ -175,38 +148,23 @@ export function OrderProvider({ children }) {
       pointsAwarded: false,
     };
 
-    const updated = [newOrder, ...orders];
-    saveOrders(updated);
-
-    // FR06: Trừ tồn kho & tăng lượt bán khi đặt hàng
-    adjustLocalInventory(data.items, -1);
-
-    // Sync to PostgreSQL
-    try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newOrder),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const remoteId = json.data?.id || json.id;
-        if (remoteId && remoteId !== newOrder.id) {
-          const syncedOrders = [
-            { ...newOrder, id: String(remoteId) },
-            ...orders.filter((o) => o.code !== code),
-          ];
-          saveOrders(syncedOrders);
-        }
-      }
-    } catch (e) {
-      console.warn("Error syncing new order with PostgreSQL:", e);
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newOrder),
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.data) {
+      throw new Error(payload.error?.message || "Không thể lưu đơn hàng.");
     }
-
-    return newOrder;
+    const savedOrder = payload.data;
+    saveOrders([savedOrder, ...orders.filter((order) => order.code !== savedOrder.code)]);
+    adjustLocalInventory(data.items, -1);
+    return savedOrder;
   };
 
   const updateOrderStatus = async (orderId, status) => {
+    if (!isAdmin) return;
     const targetOrder = orders.find(
       (o) => o.id === orderId || o.code === orderId || o._id === orderId
     );
@@ -289,6 +247,13 @@ export function OrderProvider({ children }) {
     if (!target) return false;
     if (target.orderStatus !== "pending") return false;
 
+    const response = await fetch(`/api/orders/${orderId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderStatus: "cancelled" }),
+    }).catch(() => null);
+    if (!response?.ok) return false;
+
     // Restore stock
     adjustLocalInventory(target.items, 1);
 
@@ -304,14 +269,6 @@ export function OrderProvider({ children }) {
       return ord;
     });
     saveOrders(updated);
-
-    try {
-      await fetch(`/api/orders/${orderId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderStatus: "cancelled" }),
-      });
-    } catch (e) {}
 
     return true;
   };

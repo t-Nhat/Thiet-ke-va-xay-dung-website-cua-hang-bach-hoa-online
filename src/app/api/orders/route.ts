@@ -1,9 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { apiResponse, readJsonObject, requireStaff } from "@/lib/api/http";
+import { apiResponse, readJsonObject, requireSession, requireStaff } from "@/lib/api/http";
 import { createOrder, listOrders } from "@/lib/orders/repository";
-import { requireOrderSession } from "@/lib/orders/session";
+import { canAccessStoreOrder, requireCustomerOrderSession, requireOrderSession } from "@/lib/orders/session";
 import { ensurePostgresSchema, hasPostgresConfig, mapPgStoreOrderRow } from "@/lib/postgres";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 
@@ -56,7 +56,8 @@ export function GET(request: Request) {
       Boolean(searchParams.get("phone"));
 
     // Quoc storefront / OrderContext / Order-tracking read flow (PostgreSQL or JSON fallback)
-    if (isClientMode && !request.headers.get("x-user-id")) {
+    if (isClientMode) {
+      const actor = await requireSession(request);
       const code = searchParams.get("code");
       const phone = searchParams.get("phone");
 
@@ -68,7 +69,7 @@ export function GET(request: Request) {
           );
           const filtered = rows
             .map(mapPgStoreOrderRow)
-            .filter((ord) => matchesCodeAndPhone(ord, code, phone));
+            .filter((ord) => canAccessStoreOrder(ord, actor) && matchesCodeAndPhone(ord, code, phone));
           return NextResponse.json({ data: filtered, source: "postgresql" });
         } catch (e) {
           console.warn("PostgreSQL GET /api/orders client fallback:", e);
@@ -76,7 +77,7 @@ export function GET(request: Request) {
       }
 
       const local = (await readLocalOrders()).filter((ord) =>
-        matchesCodeAndPhone(ord, code, phone)
+        canAccessStoreOrder(ord, actor) && matchesCodeAndPhone(ord, code, phone)
       );
       return NextResponse.json({ data: local, source: "fallback_store" });
     }
@@ -90,6 +91,7 @@ export function GET(request: Request) {
 
 export function POST(request: Request) {
   return apiResponse(async () => {
+    const actor = await requireCustomerOrderSession(request);
     const body = await readJsonObject(request);
 
     // Quoc 2-Step QR Checkout order flow
@@ -99,7 +101,7 @@ export function POST(request: Request) {
       const id = (typeof body.id === "string" && body.id) || `ord-${Date.now()}`;
       const createdAt =
         (typeof body.createdAt === "string" && body.createdAt) || new Date().toISOString();
-      const created = { ...body, id, code, createdAt };
+      const created = { ...body, id, code, createdAt, customerId: actor.userId, orderStatus: "pending" };
 
       if (hasPostgresConfig()) {
         try {
@@ -107,13 +109,11 @@ export function POST(request: Request) {
           const { rows } = await pool.query(
             `INSERT INTO store_orders (id, code, order_status, payment_status, total, payload, created_at)
              VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
-             ON CONFLICT (code) DO UPDATE
-               SET payload = EXCLUDED.payload, updated_at = NOW()
              RETURNING *`,
             [
               id,
               code,
-              String(body.orderStatus || "pending"),
+              created.orderStatus,
               String(body.paymentStatus || "pending"),
               Number(body.total || 0),
               JSON.stringify(created),
@@ -129,7 +129,8 @@ export function POST(request: Request) {
             { status: 201 }
           );
         } catch (e) {
-          console.warn("PostgreSQL POST /api/orders client fallback:", e);
+          console.error("Cannot save the order to PostgreSQL:", e);
+          throw e;
         }
       }
 
@@ -139,7 +140,6 @@ export function POST(request: Request) {
     }
 
     // Nhat PG Orders API flow
-    const actor = await requireOrderSession(request);
     const result = await createOrder(body, actor, request.headers.get("Idempotency-Key"));
     return Response.json(result.order, {
       status: result.replayed ? 200 : 201,

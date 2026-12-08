@@ -21,7 +21,7 @@ export function ProductCard({ product }) {
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart(product, 1);
+    if (!addToCart(product, 1)) return;
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1400);
   };
@@ -29,8 +29,7 @@ export function ProductCard({ product }) {
   const handleBuyNow = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart(product, 1);
-    router.push("/cart");
+    if (addToCart(product, 1)) router.push("/cart");
   };
 
   const handleToggleWishlist = (e) => {

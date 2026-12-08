@@ -35,7 +35,7 @@ export function Header({ onToggleMobileMenu }) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const { totalItems } = useCart();
-  const { currentUser, isAuthenticated, isAdmin, logout, demoLogin } = useAuth();
+  const { currentUser, isAuthenticated, isAdmin, logout } = useAuth();
 
   const navigateToSearch = (term) => {
     const url = `/search?query=${encodeURIComponent(term)}`;
@@ -252,9 +252,11 @@ export function Header({ onToggleMobileMenu }) {
                       <div className="border-t border-gray-100 pt-1">
                         <button
                           type="button"
-                          onClick={() => {
-                            logout();
-                            setAccountMenuOpen(false);
+                          onClick={async () => {
+                            if (await logout()) {
+                              setAccountMenuOpen(false);
+                              globalThis.location.assign("/account/login");
+                            }
                           }}
                           className="w-full flex items-center gap-2 px-4 py-2 text-xs text-red-600 hover:bg-red-50 text-left cursor-pointer"
                         >
@@ -285,44 +287,6 @@ export function Header({ onToggleMobileMenu }) {
                         Đăng ký
                       </Link>
 
-                      <div className="pt-2 border-t border-gray-100 space-y-1.5">
-                        <div className="text-[10px] text-gray-500 font-medium">
-                          Đăng nhập nhanh Demo:
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            demoLogin("customer");
-                            setAccountMenuOpen(false);
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 text-[11px] text-gray-700 hover:text-[#1b7dae] font-medium flex items-center justify-between cursor-pointer"
-                        >
-                          <span>👤 Khách hàng (Tuấn)</span>
-                          <span className="text-[10px] text-gray-400">
-                            Thử ngay
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await demoLogin("admin");
-                            setAccountMenuOpen(false);
-                            if (router) {
-                              router.push("/admin");
-                            } else if (typeof globalThis !== "undefined" && globalThis.location?.assign) {
-                              globalThis.location.assign("/admin");
-                            }
-                          }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 text-[11px] text-gray-700 hover:text-[#1b7dae] font-medium flex items-center justify-between cursor-pointer"
-                        >
-                          <span>👑 Quản trị viên (Admin)</span>
-                          <span className="text-[10px] text-[#1b7dae] font-bold">
-                            Vào Admin
-                          </span>
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>

@@ -9,9 +9,15 @@ import { POST as checkVoucher } from "@/app/api/vouchers/check/route";
 import { DEFAULT_SEED_PRODUCTS } from "@/lib/db/schema";
 import type { Order, PaymentMethod } from "@/types/order";
 import { setupCommerceTestDatabase } from "./helpers/commerce-db";
+import { CartProvider, useCart } from "@/context/CartContext";
 
-const navigation = vi.hoisted(() => ({ replace: vi.fn() }));
+const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
+const auth = vi.hoisted(() => ({ isAuthenticated: true, isAdmin: false }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
+vi.mock("next/dist/shared/lib/app-router-context.shared-runtime", async () => ({
+  AppRouterContext: (await import("react")).createContext(navigation),
+}));
 
 const baseUrl = "http://localhost";
 const product = DEFAULT_SEED_PRODUCTS.find((item) => item.id === "sp-hao-hao")!;
@@ -46,6 +52,8 @@ describe("Order APIs and checkout", () => {
     ({ cleanup: cleanupDb } = await setupCommerceTestDatabase({ seed: true }));
     localStorage.clear();
     navigation.replace.mockClear();
+    navigation.push.mockClear();
+    auth.isAuthenticated = true;
   });
 
   afterEach(async () => {
@@ -88,16 +96,13 @@ describe("Order APIs and checkout", () => {
   });
 
   it.each(["COD", "BANK_TRANSFER"] as const)("submits %s from the checkout UI and renders the saved receipt", async (method: PaymentMethod) => {
-    let cookie = "";
     let savedOrder: Order | undefined;
     const http = vi.fn(async (path: string, options?: RequestInit) => {
       const headers = new Headers(options?.headers);
-      if (cookie) headers.set("cookie", cookie);
+      headers.set("x-user-id", "buyer-a");
       const request = new Request(new URL(path, baseUrl), { ...options, headers });
       if (path === "/api/orders/session") {
-        const response = await startSession(request);
-        cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie;
-        return response;
+        return startSession(request);
       }
       if (path === "/api/orders") {
         const response = await createOrder(request);
@@ -118,7 +123,7 @@ describe("Order APIs and checkout", () => {
     expect(savedOrder).toMatchObject({ paymentMethod: method, totalAmount: 35000 });
     page.unmount();
     const id = savedOrder!.id;
-    const owner = new Request(`${baseUrl}/api/orders/${id}`, { headers: { cookie } });
+    const owner = new Request(`${baseUrl}/api/orders/${id}`, { headers: { "x-user-id": "buyer-a" } });
     const result = await readOrder(owner, params(id));
     expect(result.status).toBe(200);
     render(<OrderReceipt order={await result.json()} />);
@@ -138,6 +143,27 @@ describe("Order APIs and checkout", () => {
       expect(screen.getByText(/khi nhận hàng\./)).toBeVisible();
       expect(screen.queryByText("Hướng dẫn chuyển khoản")).toBeNull();
     }
+  });
+
+  it("redirects a guest who adds a product and leaves the cart empty", async () => {
+    auth.isAuthenticated = false;
+    function CartControls() {
+      const { addToCart, totalItems } = useCart();
+      return <button onClick={() => addToCart(product)}>Giỏ hàng: {totalItems}</button>;
+    }
+    render(<CartProvider><CartControls /></CartProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Giỏ hàng: 0" }));
+    expect(navigation.push).toHaveBeenCalledWith("/account/login?next=%2F");
+    expect(screen.getByRole("button", { name: "Giỏ hàng: 0" })).toBeVisible();
+  });
+
+  it("rejects guest checkout for both order payloads and rejects an admin as buyer", async () => {
+    const session = await startSession(new Request(baseUrl + "/api/orders/session", { method: "POST" }));
+    expect(session.status).toBe(401);
+    expect(session.headers.get("set-cookie")).toBeNull();
+    expect((await createOrder(orderRequest("POST", undefined, "customer", orderBody))).status).toBe(401);
+    expect((await createOrder(orderRequest("POST", undefined, "customer", { recipientInfo: {} }))).status).toBe(401);
+    expect((await createOrder(orderRequest("POST", "admin-a", "admin", orderBody))).status).toBe(403);
   });
 
   it("shows an order API failure and keeps the cart available for retry", async () => {

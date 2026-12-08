@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { logout } from "@/app/account/actions";
 import {
   Package,
   Plus,
@@ -303,6 +304,11 @@ export default function AdminPage() {
             >
               <ExternalLink className="w-3.5 h-3.5" /> Xem Cửa Hàng
             </Link>
+            <form action={logout}>
+              <button type="submit" className="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+                Đăng xuất
+              </button>
+            </form>
             <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-gray-200 text-xs text-gray-600">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>

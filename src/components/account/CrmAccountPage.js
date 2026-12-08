@@ -51,7 +51,6 @@ export default function AccountPage() {
     isAdmin,
     updateProfile,
     logout,
-    demoLogin,
     getPointsHistory,
   } = useAuth();
   const { orders, cancelOrder } = useOrders();
@@ -220,20 +219,6 @@ export default function AccountPage() {
                   >
                     Đăng ký
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => demoLogin("customer")}
-                    className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-[#1b7dae] text-[#1b7dae] hover:text-white border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Đăng nhập Khách mẫu (Tuấn)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => demoLogin("admin")}
-                    className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-200 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Đăng nhập Admin mẫu
-                  </button>
                 </>
               )}
               {isAdmin && (

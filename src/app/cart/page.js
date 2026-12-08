@@ -23,6 +23,8 @@ import { Header } from "@/components/bachhoa/Header";
 import { Navbar } from "@/components/bachhoa/Navbar";
 import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
+import { CartQuantityInput } from "@/components/bachhoa/CartQuantityInput";
+import { getCartItemMaxQuantity } from "@/types/cart";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
 
 export default function CartPage() {
@@ -261,7 +263,7 @@ export default function CartPage() {
                     const lineKey = item.lineKey || item.product.id;
                     const unitPrice = Number(item.unitPrice ?? item.product.price ?? 0);
                     const unitDisplay = item.unitLabel || item.product.unit;
-                    const maxStock = typeof item.product.stock === "number" ? item.product.stock : 999;
+                    const maxStock = getCartItemMaxQuantity(item);
                     const atLimit = item.quantity >= maxStock;
 
                     return (
@@ -319,9 +321,12 @@ export default function CartPage() {
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="px-3 py-1.5 text-xs font-bold text-gray-900 min-w-[32px] text-center">
-                                {item.quantity}
-                              </span>
+                              <CartQuantityInput
+                                quantity={item.quantity}
+                                max={maxStock}
+                                label={`Số lượng ${item.product.name}`}
+                                onCommit={(quantity) => updateQuantity(lineKey, quantity)}
+                              />
                               <button
                                 type="button"
                                 disabled={atLimit}

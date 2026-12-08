@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { Phone, X, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { getCartItemLineKey, getCartItemMaxQuantity } from "@/types/cart";
+import { CartQuantityInput } from "@/components/bachhoa/CartQuantityInput";
 
 export function FloatingWidgets() {
   const {
@@ -79,57 +81,68 @@ export function FloatingWidgets() {
                     </button>
                   </div>
                 ) : (
-                  cart.map((item) => (
-                    <div
-                      key={item.product.id}
-                      className="flex items-center gap-3 p-3 bg-gray-50 rounded-2xl border border-gray-100"
-                    >
-                      <img
-                        src={item.product.image}
-                        alt={item.product.name}
-                        className="w-16 h-16 object-contain bg-white rounded-xl border border-gray-200 shrink-0 p-1"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-bold text-xs text-gray-900 line-clamp-1">
-                          {item.product.name}
-                        </h4>
-                        <div className="text-[11px] text-gray-500 font-medium">
-                          {item.product.unit ? `ĐVT: ${item.product.unit}` : ""}
-                        </div>
-                        <div className="text-xs font-bold text-[#df4c00]">
-                          {formatPrice(item.product.price)}
-                        </div>
+                  cart.map((item) => {
+                    const lineKey = getCartItemLineKey(item);
+                    const maxStock = getCartItemMaxQuantity(item);
 
-                        {/* Quantity Controls */}
-                        <div className="flex items-center gap-2 mt-2">
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                            className="w-6 h-6 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-100 cursor-pointer"
-                          >
-                            -
-                          </button>
-                          <span className="text-xs font-semibold px-2">{item.quantity}</span>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                            className="w-6 h-6 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-100 cursor-pointer"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(item.product.id)}
-                        className="p-2 text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
-                        title="Xóa khỏi giỏ"
+                    return (
+                      <div
+                        key={lineKey}
+                        className="flex items-center gap-3 p-3 bg-gray-50 rounded-2xl border border-gray-100"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))
+                        <img
+                          src={item.product.image}
+                          alt={item.product.name}
+                          className="w-16 h-16 object-contain bg-white rounded-xl border border-gray-200 shrink-0 p-1"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-xs text-gray-900 line-clamp-1">
+                            {item.product.name}
+                          </h4>
+                          <div className="text-[11px] text-gray-500 font-medium">
+                            {item.product.unit ? `ĐVT: ${item.product.unit}` : ""}
+                          </div>
+                          <div className="text-xs font-bold text-[#df4c00]">
+                            {formatPrice(item.product.price)}
+                          </div>
+
+                          {/* Quantity Controls */}
+                          <div className="flex items-center gap-2 mt-2">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(lineKey, item.quantity - 1)}
+                              className="w-6 h-6 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-100 cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <CartQuantityInput
+                              quantity={item.quantity}
+                              max={maxStock}
+                              label={`Số lượng ${item.product.name}`}
+                              onCommit={(quantity) => updateQuantity(lineKey, quantity)}
+                            />
+                            <button
+                              type="button"
+                              disabled={item.quantity >= maxStock}
+                              onClick={() => updateQuantity(lineKey, item.quantity + 1)}
+                              className="w-6 h-6 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(lineKey)}
+                          className="p-2 text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
+                          title="Xóa khỏi giỏ"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })
                 )}
               </div>
 

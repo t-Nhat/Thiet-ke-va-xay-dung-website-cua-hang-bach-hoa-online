@@ -25,7 +25,7 @@ export type CartStorageItem = CartItem | LegacyCartItem;
 
 export interface CartContextType {
   cart: CartItem[];
-  addToCart: (product: Product, quantity?: number, unit?: ProductUnitKey) => void;
+  addToCart: (product: Product, quantity?: number, unit?: ProductUnitKey) => boolean;
   removeFromCart: (idOrLineKey: string) => void;
   updateQuantity: (idOrLineKey: string, quantity: number) => void;
   clearCart: () => void;
@@ -88,6 +88,11 @@ export function getCartItemUnitPrice(item: CartItem): number {
   }
   const variant = findProductVariant(item.product, item.selectedUnit);
   return variant?.price ?? item.product.price;
+}
+
+export function getCartItemMaxQuantity(item: CartItem): number {
+  const variant = findProductVariant(item.product, item.selectedUnit);
+  return variant?.stock ?? item.product.stock ?? item.product.totalStock ?? 999;
 }
 
 export function normalizeCartItem(raw: unknown): CartItem | null {

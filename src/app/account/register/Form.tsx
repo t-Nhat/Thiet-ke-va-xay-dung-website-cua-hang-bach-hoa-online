@@ -11,7 +11,7 @@ import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
 
-export default function RegisterPage() {
+export default function RegisterPage({ returnPath }: { returnPath?: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lastName, setLastName] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -56,6 +56,7 @@ export default function RegisterPage() {
           </div>
 
           <form action={submit} className="space-y-4 text-xs sm:text-sm">
+            {returnPath && <input type="hidden" name="next" value={returnPath} />}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-medium text-gray-700 mb-1">
@@ -208,7 +209,7 @@ export default function RegisterPage() {
           <div className="mt-6 pt-6 border-t border-gray-100 text-center text-xs text-gray-500">
             Đã có tài khoản?{" "}
             <Link
-              href="/account/login"
+              href={returnPath ? `/account/login?next=${encodeURIComponent(returnPath)}` : "/account/login"}
               className="font-bold text-[#1b7dae] hover:underline"
             >
               Đăng nhập tại đây

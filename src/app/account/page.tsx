@@ -16,47 +16,47 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Min
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 
 export default async function AccountPage() {
+  const user = await currentUser();
+  if (!user) redirect("/account/login");
+
   if (process.env.DATABASE_URL) {
     try {
-      const user = await currentUser();
-      if (user) {
-        const orders = await db.order.findMany({
-          where: { userId: user.id },
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            code: true,
-            createdAt: true,
-            total: true,
-            status: true,
-            paymentMethod: true,
-            paymentStatus: true,
-            items: { select: { productName: true, quantity: true } },
-          },
-        });
-        return (
-          <AccountView
-            profile={{
-              name: user.name,
-              email: user.email,
-              phone: user.phone,
-              role: user.role,
-              address: user.address ?? "",
-              birthDate: user.birthDate?.toISOString().slice(0, 10) ?? "",
-            }}
-            orders={orders.map((order) => ({
-              id: order.id,
-              code: order.code,
-              date: dateFormat.format(order.createdAt),
-              total: currency.format(order.total),
-              status: statuses[order.status] ?? order.status,
-              method: order.paymentMethod === "COD" ? "COD" : "Chuyển khoản",
-              payment: order.paymentStatus === "PAID" ? "Đã thanh toán" : "Chờ thanh toán",
-              items: order.items.map((item) => item.productName + " × " + item.quantity).join(", "),
-            }))}
-          />
-        );
-      }
+      const orders = await db.order.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          code: true,
+          createdAt: true,
+          total: true,
+          status: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          items: { select: { productName: true, quantity: true } },
+        },
+      });
+      return (
+        <AccountView
+          profile={{
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            role: user.role,
+            address: user.address ?? "",
+            birthDate: user.birthDate?.toISOString().slice(0, 10) ?? "",
+          }}
+          orders={orders.map((order) => ({
+            id: order.id,
+            code: order.code,
+            date: dateFormat.format(order.createdAt),
+            total: currency.format(order.total),
+            status: statuses[order.status] ?? order.status,
+            method: order.paymentMethod === "COD" ? "COD" : "Chuyển khoản",
+            payment: order.paymentStatus === "PAID" ? "Đã thanh toán" : "Chờ thanh toán",
+            items: order.items.map((item) => item.productName + " × " + item.quantity).join(", "),
+          }))}
+        />
+      );
     } catch (e) {
       console.warn("AccountPage Prisma fallback to CRM view:", e);
     }

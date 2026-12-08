@@ -81,7 +81,7 @@ function ProductDetailContent({
       .trim() + "₫";
 
   const handleBuy = () => {
-    addToCart(product, quantity, selectedUnit);
+    if (!addToCart(product, quantity, selectedUnit)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };

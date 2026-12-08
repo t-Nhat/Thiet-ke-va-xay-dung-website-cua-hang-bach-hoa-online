@@ -1,6 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { getSessionFromRequest } from "@/lib/adapters/auth";
-import { ApiError } from "@/lib/api/http";
+import { ApiError, requireSession } from "@/lib/api/http";
 import type { SessionUser } from "@/types/auth";
 
 const cookieName = "nhungoc_guest_order";
@@ -22,8 +22,18 @@ export async function requireOrderSession(request: Request): Promise<SessionUser
   return session;
 }
 
-export function createGuestCookie(request: Request): string {
-  const token = randomBytes(32).toString("hex");
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  return `${cookieName}=${token}; Path=/api/orders; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`;
+export async function requireCustomerOrderSession(request: Request): Promise<SessionUser> {
+  const session = await requireSession(request);
+  if (session.role !== "customer") {
+    throw new ApiError(403, "FORBIDDEN", "Chỉ tài khoản khách hàng mới có thể đặt hàng.");
+  }
+  return session;
+}
+
+export function canAccessStoreOrder(order: Record<string, unknown>, session: SessionUser): boolean {
+  if (session.role === "admin" || session.role === "staff") return true;
+  if (typeof order.customerId === "string") return order.customerId === session.userId;
+  const recipient = order.recipientInfo as { senderEmail?: unknown } | undefined;
+  const email = session.email?.trim().toLowerCase();
+  return Boolean(email && typeof recipient?.senderEmail === "string" && recipient.senderEmail.trim().toLowerCase() === email);
 }

@@ -27,6 +27,7 @@ import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
 import { useOrders } from "@/context/OrderContext";
+import { useAuth } from "@/context/AuthContext";
 
 const PAYMENT_METHOD_NAMES = {
   cod: "Tiền mặt COD",
@@ -50,6 +51,7 @@ function OrderTrackingContent() {
   const initialPhone = searchParams.get("phone") || "";
 
   const { orders, trackOrder, updateOrderStatus, cancelOrder } = useOrders();
+  const { isAdmin } = useAuth();
 
   const [searchCode, setSearchCode] = useState(initialCode);
   const [searchPhone, setSearchPhone] = useState(initialPhone);
@@ -304,7 +306,7 @@ function OrderTrackingContent() {
                 </button>
               )}
 
-              {currentOrder.orderStatus !== "cancelled" && (
+              {isAdmin && currentOrder.orderStatus !== "cancelled" && (
                 <button
                   type="button"
                   onClick={handleAdvanceStatus}

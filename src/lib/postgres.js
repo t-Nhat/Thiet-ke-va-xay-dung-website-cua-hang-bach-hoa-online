@@ -4,7 +4,6 @@ import { Pool } from "pg";
 import { DEFAULT_VOUCHERS } from "@/data/voucherData";
 import { DEFAULT_REVIEWS } from "@/data/reviewData";
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
-import { hashPassword } from "@/lib/db/password.mjs";
 
 let cachedPool = global.__pgPool;
 let cachedConnStr = global.__pgConnStr || "";
@@ -186,39 +185,6 @@ export async function ensurePostgresSchema() {
             ]
           );
         }
-      }
-
-      const { rows: accCount } = await pool.query("SELECT COUNT(*)::int AS cnt FROM store_accounts");
-      if (process.env.NODE_ENV !== "production" && (accCount[0]?.cnt || 0) === 0) {
-        const adminHash = await hashPassword("admin");
-        const custHash = await hashPassword("123");
-        await pool.query(
-          `INSERT INTO store_accounts (id, name, email, phone, role, address, member_level, points, password_hash)
-           VALUES
-             ($1, $2, $3, $4, $5, $6, $7, $8, $9),
-             ($10, $11, $12, $13, $14, $15, $16, $17, $18)
-           ON CONFLICT (email) DO NOTHING`,
-          [
-            "usr-admin",
-            "Quản Trị Viên Bách Hóa Online",
-            "admin@bachhoanhungoc.com",
-            "0909123456",
-            "admin",
-            "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-            "Kim Cương (Quản trị)",
-            9999,
-            adminHash,
-            "usr-customer",
-            "Nguyễn Văn Tuấn",
-            "khachhang@bachhoanhungoc.com",
-            "0908123456",
-            "customer",
-            "125 Hùng Vương, Phường 2, TP. Mỹ Tho, Tiền Giang",
-            "Thành viên Thân Thiết",
-            450,
-            custHash,
-          ]
-        );
       }
 
       const { rows: ordCount } = await pool.query("SELECT COUNT(*)::int AS cnt FROM store_orders");

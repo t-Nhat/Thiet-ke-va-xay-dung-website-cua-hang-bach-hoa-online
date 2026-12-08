@@ -1,9 +1,12 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { getCanonicalProductId, type Product, type ProductUnitKey } from "@/types/product";
 import { getCartItemLineKey, getCartItemUnitPrice, normalizeCartItem, normalizeCartItems, type CartContextType, type CartItem } from "@/types/cart";
 import { sanitizeProductImage } from "@/data/groceryData";
+import { useAuth } from "@/context/AuthContext";
+import { shoppingLoginUrl } from "@/lib/shopping-login";
 
 export type { CartItem } from "@/types/cart";
 
@@ -26,6 +29,9 @@ function writeStorage(key: string, value: unknown) {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isAdmin } = useAuth();
+  const router = useContext(AppRouterContext);
+  const canShop = isAuthenticated && !isAdmin;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -84,22 +90,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [appliedVoucherCode, isHydrated]);
 
   const addToCart = (product: Product, quantity = 1, unit?: ProductUnitKey) => {
+    if (!canShop) {
+      const { pathname, search } = window.location;
+      const target = isAuthenticated ? "/cart" : shoppingLoginUrl(pathname + search);
+      if (router) router.push(target);
+      else window.location.assign(target);
+      return false;
+    }
     const cleanProduct = sanitizeProductImage(product);
     const line = normalizeCartItem({ product: cleanProduct, quantity, selectedUnit: unit });
-    if (!line) return;
+    if (!line) return false;
     setCart((prev) => normalizeCartItems([...prev, line]));
     setIsCartOpen(true);
+    return true;
   };
 
   const matchesLine = (item: CartItem, idOrLineKey: string) =>
     getCartItemLineKey(item) === idOrLineKey || item.product.id === idOrLineKey;
 
   const removeFromCart = (idOrLineKey: string) => {
+    if (!canShop) return;
     setCart((prev) => prev.filter((item) => !matchesLine(item, idOrLineKey)));
   };
 
   const updateQuantity = (idOrLineKey: string, quantity: number) => {
-    if (!Number.isSafeInteger(quantity)) return;
+    if (!canShop || !Number.isSafeInteger(quantity)) return;
     if (quantity <= 0) {
       removeFromCart(idOrLineKey);
       return;
@@ -139,15 +154,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   return (
     <CartContext.Provider
       value={{
-        cart,
+        cart: canShop ? cart : [],
         addToCart,
         removeFromCart,
         updateQuantity,
         clearCart,
-        totalItems,
-        totalPrice,
+        totalItems: canShop ? totalItems : 0,
+        totalPrice: canShop ? totalPrice : 0,
         isHydrated,
-        isCartOpen,
+        isCartOpen: canShop && isCartOpen,
         setIsCartOpen,
         wishlistCount: wishlist.length,
         toggleWishlist,

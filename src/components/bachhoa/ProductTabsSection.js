@@ -56,7 +56,7 @@ export function ProductTabsSection({ tabs, banner }) {
   const products = activeTab?.products || [];
 
   const handleAdd = (prod) => {
-    addToCart(prod, 1);
+    if (!addToCart(prod, 1)) return;
     setAddedId(prod.id);
     setTimeout(() => setAddedId(null), 1200);
   };

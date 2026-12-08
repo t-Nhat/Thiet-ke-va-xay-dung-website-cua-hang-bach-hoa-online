@@ -11,7 +11,7 @@ import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
 
-export default function LoginPage() {
+export default function LoginPage({ returnPath }: { returnPath?: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,11 +46,12 @@ export default function LoginPage() {
               Đăng nhập tài khoản
             </h1>
             <p className="text-xs text-gray-500 mt-1">
-              Nếu bạn đã có tài khoản, hãy đăng nhập để nhận ưu đãi
+              {returnPath ? "Đăng nhập hoặc đăng ký để tiếp tục mua hàng." : "Nếu bạn đã có tài khoản, hãy đăng nhập để nhận ưu đãi"}
             </p>
           </div>
 
           <form action={submit} className="space-y-4 text-xs sm:text-sm">
+            {returnPath && <input type="hidden" name="next" value={returnPath} />}
             <div>
               <label className="block font-medium text-gray-700 mb-1">
                 Email *
@@ -109,7 +110,7 @@ export default function LoginPage() {
           <div className="mt-6 pt-6 border-t border-gray-100 text-center text-xs text-gray-500">
             Bạn chưa có tài khoản?{" "}
             <Link
-              href="/account/register"
+              href={returnPath ? `/account/register?next=${encodeURIComponent(returnPath)}` : "/account/register"}
               className="font-bold text-[#1b7dae] hover:underline"
             >
               Đăng ký ngay tại đây

@@ -269,7 +269,7 @@ function CheckoutContent() {
       setTimeout(() => {
         setIsSubmitting(false);
         const emailParam = sendEmailNotification ? "&emailSent=1" : "";
-        router.push(`/checkout/success?code=${newOrder?.code || "TAPHOA-SUCCESS"}${emailParam}`);
+        router.push(`/checkout/success?code=${encodeURIComponent(newOrder.code)}${emailParam}`);
       }, 350);
     } catch (err) {
       setIsSubmitting(false);

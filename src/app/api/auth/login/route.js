@@ -32,19 +32,6 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const isDefaultAdmin =
-      normalizedEmail === "admin@bachhoanhungoc.com" &&
-      ["admin", "admin123", "123456"].includes(password);
-    const isDefaultCustomer =
-      normalizedEmail === "khachhang@bachhoanhungoc.com" &&
-      ["123", "123456"].includes(password);
-    if (process.env.NODE_ENV === "production" && (isDefaultAdmin || isDefaultCustomer)) {
-      return NextResponse.json(
-        { success: false, message: "Email hoặc mật khẩu chưa đúng." },
-        { status: 401 }
-      );
-    }
-
     const { rows } = await pool.query(
       "SELECT * FROM store_accounts WHERE LOWER(email) = $1 LIMIT 1",
       [normalizedEmail]
@@ -83,52 +70,14 @@ export async function POST(request) {
       }
     }
 
-    if (!userRow) {
-      const configuredAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-      const configuredAdminPassword = process.env.ADMIN_PASSWORD;
-      const isConfiguredAdmin =
-        Boolean(configuredAdminEmail && configuredAdminPassword) &&
-        normalizedEmail === configuredAdminEmail &&
-        password === configuredAdminPassword;
-
-      if (isDefaultAdmin || isConfiguredAdmin) {
-        const inserted = await pool.query(
-          `INSERT INTO store_accounts (id, name, email, phone, role, address, member_level, points, password_hash)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash
-           RETURNING *`,
-          [
-            `usr-admin-${Date.now()}`,
-            "Quản Trị Viên Bách Hóa Online",
-            normalizedEmail,
-            "0909123456",
-            "admin",
-            "Cửa Hàng Bách Hóa Online, TP. Mỹ Tho, Tiền Giang",
-            "Kim Cương (Quản trị)",
-            9999,
-            await hashPassword(password),
-          ]
-        );
-        userRow = inserted.rows[0];
-      } else if (isDefaultCustomer) {
-        const inserted = await pool.query(
-          `INSERT INTO store_accounts (id, name, email, phone, role, address, member_level, points, password_hash)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (email) DO NOTHING
-           RETURNING *`,
-          [
-            "usr-customer",
-            "Nguyễn Văn Tuấn",
-            "khachhang@bachhoanhungoc.com",
-            "0908123456",
-            "customer",
-            "125 Hùng Vương, Phường 2, TP. Mỹ Tho, Tiền Giang",
-            "Thành viên Thân Thiết",
-            450,
-            await hashPassword(password),
-          ]
-        );
-        userRow = inserted.rows[0] || null;
+    if (userRow && String(userRow.role).toLowerCase() === "admin") {
+      const account = process.env.DATABASE_URL
+        ? await db.user.findUnique({ where: { email: normalizedEmail } })
+        : null;
+      if (account?.role !== "ADMIN") {
+        userRow = null;
+      } else {
+        userRow = { ...userRow, password_hash: account.passwordHash };
       }
     }
 

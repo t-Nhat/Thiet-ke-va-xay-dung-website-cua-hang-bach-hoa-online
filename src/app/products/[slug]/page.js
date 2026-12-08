@@ -108,14 +108,13 @@ function ProductDetailContent() {
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p) + "₫";
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    if (!addToCart(product, quantity)) return;
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
-    router.push("/cart");
+    if (addToCart(product, quantity)) router.push("/cart");
   };
 
   // Related products

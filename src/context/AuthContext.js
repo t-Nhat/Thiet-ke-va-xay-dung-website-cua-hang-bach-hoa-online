@@ -26,7 +26,6 @@ const DEFAULT_USERS = [
     authProvider: "email",
     accountStatus: "active",
     createdAt: "2026-01-01T08:00:00.000Z",
-    password: "admin",
   },
   {
     id: "usr-customer",
@@ -50,7 +49,6 @@ const DEFAULT_USERS = [
     authProvider: "email",
     accountStatus: "active",
     createdAt: "2026-03-15T10:30:00.000Z",
-    password: "123",
   },
 ];
 
@@ -79,13 +77,11 @@ export function AuthProvider({ children }) {
         if (!active || !payload) return;
         const user = payload.user;
         setServerAdmin(user?.role === "ADMIN");
-        if (user) {
-          setCurrentUser((previous) => ({
-            ...(previous?.id === user.id ? previous : {}),
-            ...user,
-            role: user.role.toLowerCase(),
-          }));
-        }
+        setCurrentUser((previous) =>
+          user
+            ? { ...(previous?.id === user.id ? previous : {}), ...user, role: user.role.toLowerCase() }
+            : null,
+        );
       })
       .catch(() => {
         if (active) setServerAdmin(false);
@@ -119,11 +115,7 @@ export function AuthProvider({ children }) {
             setUsersList(restored);
           }
         }
-        const savedActiveUser = localStorage.getItem("bachhoanhungoc_active_user");
-        if (savedActiveUser) {
-          const stored = JSON.parse(savedActiveUser);
-          if (stored) setCurrentUser(stored);
-        }
+        localStorage.removeItem("bachhoanhungoc_active_user");
       } catch (e) {
         console.error("Auth init error:", e);
       }
@@ -141,76 +133,22 @@ export function AuthProvider({ children }) {
   };
 
   const login = async (email, password) => {
-    const normalizedEmail = email.trim().toLowerCase();
-
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalizedEmail, password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
-
       const json = await res.json();
-
       if (res.ok && json.success && json.data) {
-        const safeUser = json.data;
-        setServerAdmin(safeUser.role === "admin");
-        setCurrentUser(safeUser);
-        localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-        return {
-          success: true,
-          message: json.message || `Chào mừng ${safeUser.name} trở lại!`,
-          data: safeUser,
-        };
+        const user = json.data;
+        setServerAdmin(user.role === "admin");
+        setCurrentUser(user);
+        return { success: true, message: json.message, data: user };
       }
-
-      if (res.status < 500) return { success: false, message: json.message };
-    } catch (apiErr) {
-      console.warn("API login failed, falling back to local credentials:", apiErr);
-    }
-
-    try {
-      const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-      const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
-      const user =
-        (Array.isArray(users)
-          ? users.find((u) => u.email.toLowerCase() === normalizedEmail)
-          : null) ||
-        DEFAULT_USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-      if (!user) {
-        return {
-          success: false,
-          message: "Email chưa được đăng ký trong hệ thống. Vui lòng kiểm tra lại hoặc tạo tài khoản mới.",
-        };
-      }
-
-      if (user.accountStatus === "locked") {
-        return {
-          success: false,
-          message: "Tài khoản của bạn đang bị tạm khóa. Vui lòng liên hệ quản trị viên.",
-        };
-      }
-
-      if (!password || user.password !== password) {
-        return {
-          success: false,
-          message: "Mật khẩu không chính xác. Vui lòng thử lại.",
-        };
-      }
-
-      const { password: _ignoredPass, ...safeUser } = user;
-      void _ignoredPass;
-      setServerAdmin(safeUser.role === "admin");
-      setCurrentUser(safeUser);
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-      return {
-        success: true,
-        message: `Chào mừng ${safeUser.name} trở lại!`,
-        data: safeUser,
-      };
+      return { success: false, message: json.message || "Không thể đăng nhập." };
     } catch {
-      return { success: false, message: "Đã xảy ra lỗi khi đăng nhập." };
+      return { success: false, message: "Không thể kết nối máy chủ để đăng nhập." };
     }
   };
 
@@ -233,8 +171,8 @@ export function AuthProvider({ children }) {
           createdAt: new Date().toISOString(),
           ...json.data,
         };
+        setServerAdmin(false);
         setCurrentUser(safeUser);
-        localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
 
         try {
           const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
@@ -250,67 +188,9 @@ export function AuthProvider({ children }) {
         };
       }
 
-      if (res.status === 400 && json.message?.includes("đã được đăng ký")) {
-        return {
-          success: false,
-          message: "Email này đã được đăng ký tài khoản. Vui lòng đăng nhập.",
-        };
-      }
-    } catch (apiErr) {
-      console.warn("API register failed, falling back to localStorage:", apiErr);
-    }
-
-    try {
-      const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-      const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
-
-      if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-        return {
-          success: false,
-          message: "Email này đã được đăng ký tài khoản. Vui lòng đăng nhập.",
-        };
-      }
-
-      const newUser = {
-        id: `usr-${Date.now()}`,
-        name: data.name,
-        email: data.email.trim(),
-        phone: data.phone.trim(),
-        role: "customer",
-        address: data.address || "",
-        addresses: data.address
-          ? [
-            {
-              id: `addr-${Date.now()}`,
-              label: "Địa chỉ mặc định",
-              recipientName: data.name,
-              phone: data.phone.trim(),
-              address: data.address,
-              isDefault: true,
-            },
-          ]
-          : [],
-        memberLevel: "Thành viên Mới",
-        points: 50,
-        authProvider: "email",
-        accountStatus: "active",
-        createdAt: new Date().toISOString(),
-        password: data.password || "123456",
-      };
-
-      persistUsers([...users, newUser]);
-
-      const { password: _ignoredNewPass, ...safeUser } = newUser;
-      void _ignoredNewPass;
-      setCurrentUser(safeUser);
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-
-      return {
-        success: true,
-        message: "Tạo tài khoản thành công! Tặng bạn 50 điểm tích lũy thành viên tại Cửa Hàng Bách Hóa Online.",
-      };
+      return { success: false, message: json.message || "Không thể đăng ký." };
     } catch {
-      return { success: false, message: "Đã xảy ra lỗi khi đăng ký." };
+      return { success: false, message: "Không thể kết nối máy chủ để đăng ký." };
     }
   };
 
@@ -318,7 +198,6 @@ export function AuthProvider({ children }) {
     try {
       const updatedUser = { ...currentUser, ...updateData };
       setCurrentUser(updatedUser);
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedUser));
 
       const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
       const users = savedUsersStr ? JSON.parse(savedUsersStr) : [...DEFAULT_USERS];
@@ -369,7 +248,6 @@ export function AuthProvider({ children }) {
 
       const updatedUser = { ...currentUser, points: newPoints, memberLevel };
       setCurrentUser(updatedUser);
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedUser));
 
       try {
         const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
@@ -431,7 +309,6 @@ export function AuthProvider({ children }) {
       ) {
         const updatedActive = { ...currentUser, points: newPoints, memberLevel };
         setCurrentUser(updatedActive);
-        localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedActive));
       }
 
       try {
@@ -478,7 +355,6 @@ export function AuthProvider({ children }) {
         memberLevel: targetUser.memberLevel,
       };
       setCurrentUser(updatedActive);
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(updatedActive));
     }
   };
 
@@ -511,52 +387,17 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       const res = await fetch("/api/auth/session", { method: "DELETE" });
-      if (!res.ok) return;
-    } catch { }
-    setServerAdmin(false);
-    setCurrentUser(null);
-    try {
-      localStorage.removeItem("bachhoanhungoc_active_user");
-    } catch { }
-  };
-
-  const demoLogin = async (role) => {
-    const normalizedRole = role === "admin" ? "admin" : "customer";
-    let target = null;
-    try {
-      const savedUsersStr = localStorage.getItem("bachhoanhungoc_users");
-      const users = savedUsersStr ? JSON.parse(savedUsersStr) : DEFAULT_USERS;
-      if (Array.isArray(users)) {
-        target = users.find((u) => u.role === normalizedRole);
-      }
-    } catch { }
-    if (!target) {
-      target = DEFAULT_USERS.find((u) => u.role === normalizedRole) || DEFAULT_USERS[0];
+      if (!res.ok) return false;
+      setServerAdmin(false);
+      setCurrentUser(null);
+      return true;
+    } catch {
+      return false;
     }
-
-    const { password: _ignoredDemoPass, ...safeUser } = target;
-    void _ignoredDemoPass;
-    setServerAdmin(normalizedRole === "admin");
-    setCurrentUser(safeUser);
-    try {
-      localStorage.setItem("bachhoanhungoc_active_user", JSON.stringify(safeUser));
-    } catch { }
-
-    try {
-      if (normalizedRole === "admin") {
-        await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: target.email, password: target.password }),
-        });
-      } else {
-        await fetch("/api/auth/session", { method: "DELETE" });
-      }
-    } catch { }
   };
 
   const isAuthenticated = !!currentUser;
-  const isAdmin = serverAdmin || currentUser?.role === "admin";
+  const isAdmin = serverAdmin;
 
   return (
     <AuthContext.Provider
@@ -569,7 +410,6 @@ export function AuthProvider({ children }) {
         register,
         updateProfile,
         logout,
-        demoLogin,
         addPoints,
         awardOrderPoints,
         adjustUserPoints,
@@ -591,7 +431,6 @@ const FALLBACK_AUTH_CONTEXT = {
   register: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
   login: () => ({ ok: false, message: "AuthProvider chưa sẵn sàng" }),
   logout: () => { },
-  demoLogin: () => { },
   addPoints: () => { },
   awardOrderPoints: () => { },
   adjustUserPoints: () => { },

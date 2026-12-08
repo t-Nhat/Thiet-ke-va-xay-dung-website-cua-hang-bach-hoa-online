@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/db/password.mjs";
 import { currentUser, endSession, newSession, setSessionCookie } from "@/lib/auth";
+import { shoppingReturnPath } from "@/lib/shopping-login";
 
 function input(form: FormData, name: string) {
   const value = form.get(name);
@@ -32,7 +33,7 @@ export async function register(_: string, form: FormData) {
   const session = newSession();
   try {
     await db.user.create({
-      data: { name, phone, email, passwordHash: await hashPassword(password), sessions: { create: session.data } },
+      data: { name, phone, email, role: "CUSTOMER", passwordHash: await hashPassword(password), sessions: { create: session.data } },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -41,7 +42,7 @@ export async function register(_: string, form: FormData) {
     throw error;
   }
   await setSessionCookie(session.token, session.data.expiresAt);
-  redirect("/account");
+  redirect(shoppingReturnPath(form.get("next")) ?? "/account");
 }
 
 export async function login(_: string, form: FormData) {
@@ -58,7 +59,7 @@ export async function login(_: string, form: FormData) {
     db.session.create({ data: { userId: user.id, ...session.data } }),
   ]);
   await setSessionCookie(session.token, session.data.expiresAt);
-  redirect("/account");
+  redirect(user.role === "ADMIN" ? "/admin" : shoppingReturnPath(form.get("next")) ?? "/account");
 }
 
 export async function logout() {

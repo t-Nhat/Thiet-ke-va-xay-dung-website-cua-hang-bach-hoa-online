@@ -10,6 +10,15 @@ import { ensurePostgresSchema, hasPostgresConfig } from "@/lib/postgres";
 export async function POST() {
   const denied = await adminAccessError();
   if (denied) return denied;
+    if (
+    process.env.NODE_ENV !== "development" ||
+    process.env.ENABLE_DEMO_RESET !== "true"
+  ) {
+    return NextResponse.json(
+      { success: false, error: "Chức năng khôi phục dữ liệu mẫu đã bị tắt." },
+      { status: 403 }
+    );
+  }
 
   if (!hasPostgresConfig()) {
     return NextResponse.json(

@@ -49,11 +49,11 @@ function CheckoutContent() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Recipient Info
-  const [recipientName, setRecipientName] = useState("Nguyễn Văn Tuấn");
-  const [recipientPhone, setRecipientPhone] = useState("0908123456");
-  const [senderEmail, setSenderEmail] = useState("khachhang@bachhoanhungoc.com");
-  const [recipientAddress, setRecipientAddress] = useState("125 Hùng Vương, Phường 2");
-  const [recipientCity, setRecipientCity] = useState("TP. Mỹ Tho, Tiền Giang");
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [senderEmail, setSenderEmail] = useState("");
+  const [recipientAddress, setRecipientAddress] = useState("");
+  const [recipientCity, setRecipientCity] = useState("");
   const [sendEmailNotification, setSendEmailNotification] = useState(true);
   const [hasSyncedUser, setHasSyncedUser] = useState(false);
 
@@ -61,10 +61,10 @@ function CheckoutContent() {
   const [deliveryMethod, setDeliveryMethod] = useState("standard");
   const [deliveryDate, setDeliveryDate] = useState("Hôm nay");
   const [deliveryTimeSlot, setDeliveryTimeSlot] = useState("Sáng (08:00 - 11:30)");
-  const [orderNote, setOrderNote] = useState("Giao trước 5h chiều, đóng gói cẩn thận tránh vỡ mì.");
+  const [orderNote, setOrderNote] = useState("");
 
   // Payment Method
-  const [paymentMethod, setPaymentMethod] = useState("vietqr");
+  const paymentMethod = "cod";
   const [copiedField, setCopiedField] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
@@ -227,7 +227,7 @@ function CheckoutContent() {
     setTimeout(() => setCopiedField((cur) => (cur === fieldKey ? "" : cur)), 2000);
   };
 
-  const finalizeOrder = async ({ paymentStatus, paymentTransactionId, paymentPaidAt, paymentResponseMessage, paidAmount }) => {
+  const finalizeOrder = async () => {
     setIsSubmitting(true);
     const orderItems = cart.map((item) => ({
       product: item.product,
@@ -244,7 +244,7 @@ function CheckoutContent() {
         recipientInfo: {
           senderName: recipientName.trim(),
           senderPhone: recipientPhone.trim(),
-          senderEmail: senderEmail.trim() || currentUser?.email || "khachhang@bachhoanhungoc.com",
+          senderEmail: senderEmail.trim(),
           recipientName: recipientName.trim(),
           recipientPhone: recipientPhone.trim(),
           recipientAddress: recipientAddress.trim(),
@@ -255,11 +255,6 @@ function CheckoutContent() {
         },
         paymentMethod,
         deliveryMethod,
-        paymentStatus,
-        paymentTransactionId,
-        paymentPaidAt,
-        paymentResponseMessage,
-        paidAmount,
         subtotal: totalPrice,
         discount: effectiveDiscount,
         voucherCode: effectiveVoucher,
@@ -275,8 +270,7 @@ function CheckoutContent() {
 
       setTimeout(() => {
         setIsSubmitting(false);
-        const emailParam = sendEmailNotification ? "&emailSent=1" : "";
-        router.push(`/checkout/success?code=${encodeURIComponent(newOrder.code)}${emailParam}`);
+        router.push(`/checkout/success?code=${encodeURIComponent(newOrder.code)}`);
       }, 350);
     } catch (err) {
       setIsSubmitting(false);
@@ -293,14 +287,19 @@ function CheckoutContent() {
       return;
     }
 
-    if (!recipientName.trim() || !recipientPhone.trim() || !recipientAddress.trim()) {
-      setFormError("Vui lòng điền đầy đủ tên người nhận, số điện thoại và địa chỉ giao hàng!");
+    if (
+      !recipientName.trim() ||
+      !recipientPhone.trim() ||
+      !recipientAddress.trim() ||
+      !recipientCity.trim()
+    ) {
+      setFormError("Vui lòng nhập tên, số điện thoại, địa chỉ và tỉnh/thành nhận hàng.");
       return;
     }
 
     // Bước 2: Sau khi chọn phương thức & bấm Xác nhận đặt hàng -> Mở modal mã QR tương ứng
-    setGatewayError("");
-    setPaymentModal(paymentMethod);
+    if (isSubmitting) return;
+await finalizeOrder();
   };
 
   const handleConfirmPaymentModal = async (e) => {
@@ -515,9 +514,11 @@ function CheckoutContent() {
                       </label>
                       <input
                         type="text"
+                        required
+                        placeholder="Nhập tỉnh hoặc thành phố nhận hàng"
                         value={recipientCity}
                         onChange={(e) => setRecipientCity(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:outline-hidden focus:border-[#1b7dae]"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#1b7dae]"
                       />
                     </div>
                   </div>
@@ -609,122 +610,12 @@ function CheckoutContent() {
                     </span>
                   </div>
 
-                  <div className="space-y-3">
-                    {/* COD Option */}
-                    <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "cod"
-                          ? "border-emerald-600 bg-emerald-50/40"
-                          : "border-gray-200 hover:border-gray-300"
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="cod"
-                        checked={paymentMethod === "cod"}
-                        onChange={() => setPaymentMethod("cod")}
-                        className="mt-1 accent-emerald-600"
-                      />
-                      <div className="flex-1 text-xs">
-                        <div className="font-bold text-gray-900 flex items-center gap-1.5 text-sm">
-                          <Banknote className="w-4 h-4 text-emerald-600" />
-                          Thanh toán khi nhận hàng (COD)
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                            QR Shipper
-                          </span>
-                        </div>
-                        <p className="text-gray-500 mt-1 leading-relaxed">
-                          Nhận hàng tạp hóa tận nơi, đồng kiểm tra hàng trước khi thanh toán tiền mặt hoặc quét mã QR COD cho shipper. Trạng thái lưu: <strong>Chờ thanh toán</strong>.
-                        </p>
-                      </div>
-                    </label>
-
-                    {/* VietQR Option */}
-                    <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "vietqr"
-                          ? "border-[#1b7dae] bg-blue-50/50"
-                          : "border-gray-200 hover:border-gray-300"
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="vietqr"
-                        checked={paymentMethod === "vietqr"}
-                        onChange={() => setPaymentMethod("vietqr")}
-                        className="mt-1 accent-[#1b7dae]"
-                      />
-                      <div className="flex-1 text-xs">
-                        <div className="font-bold text-gray-900 flex items-center gap-1.5 text-sm">
-                          <QrCode className="w-4 h-4 text-[#1b7dae]" />
-                          Chuyển khoản QR Napas 24/7 (VietQR)
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1b7dae] text-white">
-                            Khuyên dùng
-                          </span>
-                        </div>
-                        <p className="text-gray-500 mt-1 leading-relaxed">
-                          Mở App ngân hàng bất kỳ để quét mã VietQR có sẵn số tiền và nội dung chuyển khoản tự động sau khi xác nhận đặt hàng.
-                        </p>
-                      </div>
-                    </label>
-
-                    {/* VNPay Sandbox Option */}
-                    <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "vnpay"
-                          ? "border-blue-700 bg-indigo-50/40"
-                          : "border-gray-200 hover:border-gray-300"
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="vnpay"
-                        checked={paymentMethod === "vnpay"}
-                        onChange={() => setPaymentMethod("vnpay")}
-                        className="mt-1 accent-blue-700"
-                      />
-                      <div className="flex-1 text-xs">
-                        <div className="font-bold text-gray-900 flex items-center gap-1.5 text-sm">
-                          <CreditCard className="w-4 h-4 text-blue-700" />
-                          <span className="text-blue-700">Cổng thanh toán VNPay</span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
-                            Sandbox QR
-                          </span>
-                        </div>
-                        <p className="text-gray-500 mt-1 leading-relaxed">
-                          Quét mã VNPAY-QR hoặc thanh toán thẻ ATM nội địa NCB / Visa qua cổng VNPay Sandbox. Tự động cập nhật trạng thái &quot;Đã thanh toán&quot;.
-                        </p>
-                      </div>
-                    </label>
-
-                    {/* MoMo Option */}
-                    <label
-                      className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer ${paymentMethod === "momo"
-                          ? "border-pink-600 bg-pink-50/40"
-                          : "border-gray-200 hover:border-gray-300"
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="momo"
-                        checked={paymentMethod === "momo"}
-                        onChange={() => setPaymentMethod("momo")}
-                        className="mt-1 accent-pink-600"
-                      />
-                      <div className="flex-1 text-xs">
-                        <div className="font-bold text-gray-900 flex items-center gap-1.5 text-sm">
-                          <span className="text-pink-600 font-bold">Ví điện tử MoMo</span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-100 text-pink-700">
-                            Sandbox QR
-                          </span>
-                        </div>
-                        <p className="text-gray-500 mt-1">
-                          Quét mã QR Ví MoMo hoặc xác thực OTP Sandbox để thanh toán trực tuyến và tự động xác nhận đơn hàng.
-                        </p>
-                      </div>
-                    </label>
-                  </div>
+                  <div className="rounded-2xl border p-4">
+  <p className="font-semibold">Thanh toán khi nhận hàng (COD)</p>
+  <p className="mt-1 text-sm text-gray-600">
+    Bạn thanh toán cho nhân viên giao hàng khi nhận đơn.
+  </p>
+</div>
                 </div>
               </div>
 

@@ -150,7 +150,7 @@ function SuccessContent() {
                 <div className="flex-1 min-w-0">
                   <div className="font-bold">Email xác nhận đã được gửi</div>
                   <div className="text-[11px] mt-0.5 truncate">
-                    Tới: <strong>{order.recipientInfo?.senderEmail || "khachhang@bachhoanhungoc.com"}</strong>
+                    Tới: <strong>{order.recipientInfo?.senderEmail || "Chưa cung cấp email"}</strong>
                   </div>
                   <button
                     type="button"

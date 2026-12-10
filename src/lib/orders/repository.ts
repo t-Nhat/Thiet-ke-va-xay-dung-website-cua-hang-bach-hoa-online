@@ -105,7 +105,7 @@ async function findOrderRow(db: DbExecutor, key: string): Promise<OrderRow | und
 
 const unavailableProduct = () => orderConflict("Một sản phẩm hoặc đơn vị bán không còn đủ hàng.");
 
-async function priceOrder(db: DbExecutor, input: CreateOrderItemInput[]) {
+export async function priceOrder(db: DbExecutor, input: CreateOrderItemInput[]) {
   const lines = new Map<string, OrderItem & { category?: string }>();
   for (const item of input) {
     const product = await findProduct(db, item.productId);

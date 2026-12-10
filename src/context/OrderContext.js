@@ -164,11 +164,11 @@ export function OrderProvider({ children }) {
   };
 
   const updateOrderStatus = async (orderId, status) => {
-    if (!isAdmin) return;
+    if (!isAdmin) throw new Error("Bạn cần đăng nhập lại bằng tài khoản quản trị.");
     const targetOrder = orders.find(
       (o) => o.id === orderId || o.code === orderId || o._id === orderId
     );
-    if (!targetOrder) return;
+    if (!targetOrder) throw new Error("Không tìm thấy đơn hàng. Hãy tải lại danh sách.");
 
     // Prevent double-awarding CRM points if order already awarded points
     let pointsToAdd = 0;
@@ -178,33 +178,37 @@ export function OrderProvider({ children }) {
       pointsToAdd = Math.floor(targetOrder.total / 1000); // 1 điểm / 1.000₫
     }
 
-    const updated = orders.map((ord) => {
-      if (ord.id === orderId || ord.code === orderId || ord._id === orderId) {
-        const newHistory = generateStatusHistory(status);
-        let nextPaymentStatus = ord.paymentStatus;
-        if (status === "cancelled") {
-          nextPaymentStatus = ord.paymentStatus === "paid" ? "refunded" : "pending";
-        } else if (status === "completed") {
-          nextPaymentStatus = "paid";
-        }
+    const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      orderStatus: status,
+      ...(shouldAwardPoints
+        ? { pointsAwarded: true, pointsEarned: pointsToAdd }
+        : {}),
+    }),
+  });
 
-        return {
-          ...ord,
-          orderStatus: status,
-          paymentStatus: nextPaymentStatus,
-          paymentPaidAt:
-            status === "completed" && !ord.paymentPaidAt
-              ? new Date().toISOString()
-              : ord.paymentPaidAt,
-          paidAmount: status === "completed" && !ord.paidAmount ? ord.total : ord.paidAmount,
-          pointsAwarded: shouldAwardPoints ? true : ord.pointsAwarded,
-          pointsEarned: shouldAwardPoints ? pointsToAdd : ord.pointsEarned || 0,
-          statusHistory: newHistory,
-        };
-      }
-      return ord;
-    });
-    saveOrders(updated);
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok || !result?.data) {
+    throw new Error(
+      result?.error?.message || "Chưa xác nhận được trạng thái mới. Hãy tải lại danh sách."
+    );
+  }
+
+  const savedOrder = result.data;
+
+  setOrderState((previous) => {
+    if (previous.userId !== userId) return previous;
+
+    return {
+      ...previous,
+      orders: previous.orders.map((order) =>
+        order.id === savedOrder.id ? savedOrder : order
+      ),
+    };
+  });
 
     // FR09: CRM cộng điểm khi đơn hoàn thành
     if (shouldAwardPoints && pointsToAdd > 0) {
@@ -219,20 +223,6 @@ export function OrderProvider({ children }) {
           },
         })
       );
-    }
-
-    // Sync to PostgreSQL
-    try {
-      await fetch(`/api/orders/${orderId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderStatus: status,
-          ...(shouldAwardPoints ? { pointsAwarded: true, pointsEarned: pointsToAdd } : {}),
-        }),
-      });
-    } catch (e) {
-      console.warn("Error syncing order status with PostgreSQL:", e);
     }
   };
 

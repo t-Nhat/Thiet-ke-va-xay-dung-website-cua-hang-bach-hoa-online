@@ -32,12 +32,31 @@ const PAYMENT_METHOD_CONFIG = {
   momo: { label: "MoMo", cls: "bg-pink-50 text-pink-700 border-pink-200" },
 };
 
-export function AdminOrdersTab({ orders, updateOrderStatus, cancelOrder, resetOrders }) {
+export function AdminOrdersTab({ orders, updateOrderStatus, cancelOrder}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [statusError, setStatusError] = useState("");
+
+  const handleStatusChange = async (orderId, status) => {
+    setStatusError("");
+    setUpdatingId(orderId);
+
+    try {
+      await updateOrderStatus(orderId, status);
+    } catch (error) {
+      setStatusError(
+        error instanceof TypeError
+          ? "Mất kết nối. Hãy tải lại danh sách để kiểm tra trạng thái đơn."
+          : error.message || "Không thể cập nhật trạng thái đơn hàng."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0) + "₫";
 
@@ -64,7 +83,13 @@ export function AdminOrdersTab({ orders, updateOrderStatus, cancelOrder, resetOr
 
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-4">
+      {statusError && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {statusError}
+        </p>
+      )}
+
+    <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100">
           <div>
             <h3 className="font-black text-base text-gray-900">
@@ -84,14 +109,7 @@ export function AdminOrdersTab({ orders, updateOrderStatus, cancelOrder, resetOr
               <FileSpreadsheet className="w-3.5 h-3.5" />
               Xuất Excel ({filteredOrders.length} đơn)
             </button>
-            <button
-              type="button"
-              onClick={resetOrders}
-              className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Khôi phục mẫu
-            </button>
+            
           </div>
         </div>
 
@@ -237,9 +255,9 @@ export function AdminOrdersTab({ orders, updateOrderStatus, cancelOrder, resetOr
                       <td className="py-3 px-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <select
-                            disabled={ord.orderStatus === "cancelled"}
+                            disabled={updatingId !== null || ord.orderStatus === "cancelled"}
                             value={ord.orderStatus}
-                            onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
+                            onChange={(e) => handleStatusChange(ord.id, e.target.value)}
                             className="px-2 py-1 text-xs border border-gray-200 rounded-lg bg-white font-semibold text-gray-700 cursor-pointer focus:outline-hidden focus:border-[#1b7dae] disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             <option value="pending">Tiếp nhận</option>

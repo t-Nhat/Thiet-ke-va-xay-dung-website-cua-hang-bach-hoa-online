@@ -265,16 +265,7 @@ export default function AdminPage() {
               <span>{dbStatus.connected ? "PostgreSQL: Đã kết nối" : "Chế độ LocalStorage"}</span>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSeedDatabase}
-              disabled={seeding}
-              className="px-3 py-1.5 bg-blue-50 hover:bg-[#1b7dae] text-[#1b7dae] hover:text-white border border-blue-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              title="Đồng bộ nạp dữ liệu mẫu"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${seeding ? "animate-spin" : ""}`} />
-              <span>{seeding ? "Đang nạp..." : "Đồng bộ"}</span>
-            </button>
+            
 
             <div className="hidden xl:flex items-center gap-1.5">
               <Link
@@ -420,14 +411,7 @@ export default function AdminPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={resetProducts}
-                  className="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Khôi phục gốc
-                </button>
+                
 
                 <button
                   type="button"
@@ -545,7 +529,6 @@ export default function AdminPage() {
             orders={orders}
             updateOrderStatus={updateOrderStatus}
             cancelOrder={cancelOrder}
-            resetOrders={resetOrders}
           />
         )}
 

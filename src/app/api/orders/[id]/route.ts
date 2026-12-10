@@ -201,43 +201,10 @@ export function PUT(request: Request, context: Context) {
       throw notFound("Không tìm thấy đơn hàng.");
     }
 
-    const list = await readLocalOrders();
-    let updatedItem: Record<string, unknown> | null = null;
-    const nextList = list.map((o) => {
-      if (o.id === id || String(o.code || "").toUpperCase() === id.toUpperCase()) {
-        checkAccess(o);
-        const orderStatus =
-          typeof body.orderStatus === "string" ? body.orderStatus : o.orderStatus;
-        let paymentStatus = o.paymentStatus;
-        if (typeof body.orderStatus === "string") {
-          if (body.orderStatus === "cancelled") {
-            paymentStatus = o.paymentStatus === "paid" ? "refunded" : "pending";
-          } else if (body.orderStatus === "completed" || o.paymentMethod !== "cod") {
-            paymentStatus = "paid";
-          }
-        }
-        updatedItem = {
-          ...o,
-          ...body,
-          orderStatus,
-          paymentStatus,
-          statusHistory:
-            typeof body.orderStatus === "string"
-              ? generateStatusHistory(body.orderStatus)
-              : o.statusHistory,
-        };
-        return updatedItem;
-      }
-      return o;
-    });
-
-    if (!updatedItem) throw notFound("Không tìm thấy đơn hàng.");
-    await writeLocalOrders(nextList);
-
-    return NextResponse.json({
-      success: true,
-      data: updatedItem,
-      source: "fallback_store",
-    });
+    throw new ApiError(
+      503,
+      "ORDER_STORAGE_UNAVAILABLE",
+      "Chưa thể lưu thay đổi của đơn hàng. Vui lòng thử lại sau."
+    );
   });
 }

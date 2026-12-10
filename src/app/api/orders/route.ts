@@ -1,3 +1,4 @@
+import { reserveStock } from "@/lib/orders/inventory";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
@@ -109,36 +110,38 @@ export function POST(request: Request) {
         throw invalidInput("Cửa hàng hiện chỉ nhận thanh toán khi nhận hàng (COD).");
       }
 
-  const { deliveryMethod, voucherCode } = body;
+      const { deliveryMethod, voucherCode } = body;
 
-        if (!isGroceryDeliveryMethod(deliveryMethod)) {
-          throw invalidInput("Phương thức giao hàng không hợp lệ.");
+      if (!isGroceryDeliveryMethod(deliveryMethod)) {
+        throw invalidInput("Phương thức giao hàng không hợp lệ.");
+      }
+
+      if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 200) {
+        throw invalidInput("Giỏ hàng phải có từ 1 đến 200 dòng sản phẩm.");
+      }
+
+      const requestedItems = body.items.map((item) => {
+        const productId = item?.product?.id;
+        const quantity = item?.quantity;
+        const unit = item?.selectedUnit;
+
+        if (typeof productId !== "string" || !productId.trim()) {
+          throw invalidInput("Có sản phẩm không xác định trong giỏ hàng.");
+        }
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 2_147_483_647) {
+          throw invalidInput("Số lượng sản phẩm không hợp lệ.");
+        }
+        if (unit !== undefined && (typeof unit !== "string" || !unit.trim())) {
+          throw invalidInput("Đơn vị bán không hợp lệ.");
         }
 
-        if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 200) {
-          throw invalidInput("Giỏ hàng phải có từ 1 đến 200 dòng sản phẩm.");
-        }
+        return { productId: productId.trim(), quantity, unit };
+      });
 
-        const requestedItems = body.items.map((item) => {
-          const productId = item?.product?.id;
-          const quantity = item?.quantity;
-          const unit = item?.selectedUnit;
-
-          if (typeof productId !== "string" || !productId.trim()) {
-            throw invalidInput("Có sản phẩm không xác định trong giỏ hàng.");
-          }
-          if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 2_147_483_647) {
-            throw invalidInput("Số lượng sản phẩm không hợp lệ.");
-          }
-          if (unit !== undefined && (typeof unit !== "string" || !unit.trim())) {
-            throw invalidInput("Đơn vị bán không hợp lệ.");
-          }
-
-          return { productId: productId.trim(), quantity, unit };
-        });
-
-        const db = await getStoreDatabase();
-        const lines = await priceOrder(db, requestedItems);
+      await ensurePostgresSchema();
+      const db = await getStoreDatabase();
+      return db.transaction(async (tx) => {
+        const lines = await priceOrder(tx, requestedItems);
         const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
 
         if (subtotal > 2_147_483_647) {
@@ -193,62 +196,45 @@ export function POST(request: Request) {
           total,
         };
 
-      const randomCodeNum = Math.floor(1000 + Math.random() * 9000);
-      const code = (typeof body.code === "string" && body.code) || `TAPHOA-${randomCodeNum}`;
-      const id = (typeof body.id === "string" && body.id) || `ord-${Date.now()}`;
-      const createdAt =
-        (typeof body.createdAt === "string" && body.createdAt) || new Date().toISOString();
-      const created = {
-        ...pricedBody,
-         id,
-        code,
-        createdAt,
-        customerId: actor.userId,
-        orderStatus: "pending",
-        paymentMethod: "cod",
-        paymentStatus: "pending",
-        paidAmount: 0,
-        paymentPaidAt: null,
-        paymentTransactionId: null,
-       paymentResponseMessage: "Khách thanh toán khi nhận hàng.",
-      };
+        const randomCodeNum = Math.floor(1000 + Math.random() * 9000);
+        const code = (typeof body.code === "string" && body.code) || `TAPHOA-${randomCodeNum}`;
+        const id = (typeof body.id === "string" && body.id) || `ord-${Date.now()}`;
+        const createdAt =
+          (typeof body.createdAt === "string" && body.createdAt) || new Date().toISOString();
+        const created = {
+          ...pricedBody,
+          id,
+          code,
+          createdAt,
+          customerId: actor.userId,
+          orderStatus: "pending",
+          paymentMethod: "cod",
+          paymentStatus: "pending",
+          paidAmount: 0,
+          paymentPaidAt: null,
+          paymentTransactionId: null,
+          paymentResponseMessage: "Khách thanh toán khi nhận hàng.",
+        };
 
-      if (hasPostgresConfig()) {
-        try {
-          const pool = await ensurePostgresSchema();
-          const { rows } = await pool.query(
-            `INSERT INTO store_orders (id, code, order_status, payment_status, total, payload, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
-             RETURNING *`,
-            [
-              id,
-              code,
-              created.orderStatus,
-              created.paymentStatus,
-              Number(pricedBody.total || 0),
-              JSON.stringify(created),
-              createdAt,
-            ]
-          );
-          return NextResponse.json(
-            {
-              success: true,
-              data: mapPgStoreOrderRow(rows[0]),
-              source: "postgresql",
-            },
-            { status: 201 }
-          );
-        } catch (e) {
-          console.error("Cannot save the order to PostgreSQL:", e);
-          throw e;
-        }
-      }
-
-      throw new ApiError(
-        503,
-        "ORDER_STORAGE_UNAVAILABLE",
-        "Cửa hàng tạm thời chưa thể lưu đơn. Vui lòng thử lại sau."
-      );
+        await reserveStock(tx, "store_orders", id, lines);
+        const { rows } = await tx.query(
+          `INSERT INTO store_orders (id, code, order_status, payment_status, total, payload, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
+           RETURNING *`,
+          [
+            id,
+            code,
+            created.orderStatus,
+            created.paymentStatus,
+            Number(pricedBody.total || 0),
+            JSON.stringify(created),
+            createdAt,
+          ]
+        );
+        return NextResponse.json({
+          success: true, data: mapPgStoreOrderRow(rows[0]), source: "postgresql",
+        }, { status: 201 });
+      });
     }
 
     // Nhat PG Orders API flow

@@ -29,6 +29,10 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
+  `CREATE TABLE IF NOT EXISTS order_stock_reservations (
+    order_table TEXT NOT NULL, order_id TEXT NOT NULL, lines JSONB NOT NULL,
+    PRIMARY KEY (order_table, order_id)
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_products_category ON products (category)`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,

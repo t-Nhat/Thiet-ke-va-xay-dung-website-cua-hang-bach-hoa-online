@@ -1,3 +1,4 @@
+import { reserveStock, releaseStock } from "@/lib/orders/inventory";
 import { createHash, randomUUID } from "node:crypto";
 import { confirmOrderPayment, PaymentConfirmationAuthError, PaymentConfirmationTransitionError } from "@/lib/adapters/payment-confirmation";
 import { validateVoucher } from "@/lib/adapters/voucher";
@@ -181,6 +182,7 @@ export async function createOrder(body: Record<string, unknown>, actor: SessionU
           requested.paymentMethod, statuses.orderStatus, statuses.paymentStatus, subtotal, discountAmount, shippingFee,
           totalAmount, requested.voucherCode, bankTransfer ? JSON.stringify(bankTransfer) : null]
       );
+      await reserveStock(tx, "orders", id, lines);
       const items: OrderItem[] = [];
       for (const line of lines) {
         const insertedItem = await tx.query<OrderItem>(
@@ -268,11 +270,14 @@ export async function updateOrderStatus(key: string, body: Record<string, unknow
   if (action !== "CONFIRM_PAYMENT" && body.orderStatus === undefined && body.paymentStatus === undefined) {
     throw invalidInput("Chưa chọn trạng thái cần cập nhật.");
   }
-  const updated = await db.query<OrderRow>(
-    `UPDATE orders SET order_status = $1, payment_status = $2, updated_at = NOW()
-     WHERE id = $3 AND order_status = $4 AND payment_status = $5 RETURNING ${orderFields}`,
-    [orderStatus, paymentStatus, row.id, row.orderStatus, row.paymentStatus]
-  );
-  if (!updated.rows[0]) throw orderConflict("Đơn hàng vừa thay đổi. Vui lòng tải lại.");
-  return asOrder(updated.rows[0], order.items);
+  return db.transaction(async (tx) => {
+    const updated = await tx.query<OrderRow>(
+      `UPDATE orders SET order_status = $1, payment_status = $2, updated_at = NOW()
+       WHERE id = $3 AND order_status = $4 AND payment_status = $5 RETURNING ${orderFields}`,
+      [orderStatus, paymentStatus, row.id, row.orderStatus, row.paymentStatus]
+    );
+    if (!updated.rows[0]) throw orderConflict("Đơn hàng vừa thay đổi. Vui lòng tải lại.");
+    if (orderStatus === "CANCELLED") await releaseStock(tx, "orders", row.id);
+    return asOrder(updated.rows[0], order.items);
+  });
 }

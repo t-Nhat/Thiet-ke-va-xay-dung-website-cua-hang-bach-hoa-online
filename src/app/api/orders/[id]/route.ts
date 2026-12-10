@@ -1,3 +1,5 @@
+import { releaseStock } from "@/lib/orders/inventory";
+import { getStoreDatabase } from "@/lib/products/repository";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
@@ -149,56 +151,65 @@ export function PUT(request: Request, context: Context) {
     }
 
     if (hasPostgresConfig()) {
-      const pool = await ensurePostgresSchema();
-      const { rows } = await pool.query(
-        "SELECT * FROM store_orders WHERE id = $1 OR UPPER(code) = UPPER($1) LIMIT 1",
-        [id]
-      );
-      if (rows[0]) {
-        const existing = mapPgStoreOrderRow(rows[0]);
-        checkAccess(existing);
-        const orderStatus =
-          typeof body.orderStatus === "string" ? body.orderStatus : existing.orderStatus;
-        let paymentStatus = existing.paymentStatus;
-        let paymentPaidAt = existing.paymentPaidAt;
-        let paidAmount = existing.paidAmount;
-        if (typeof body.orderStatus === "string") {
-          if (body.orderStatus === "cancelled") {
-            paymentStatus = existing.paymentStatus === "paid" ? "refunded" : "pending";
-          } else if (body.orderStatus === "completed" || existing.paymentMethod !== "cod") {
-            paymentStatus = "paid";
-            if (!paymentPaidAt && body.orderStatus === "completed") {
-              paymentPaidAt = new Date().toISOString();
-              paidAmount = existing.total;
+      await ensurePostgresSchema();
+      const db = await getStoreDatabase();
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query(
+          "SELECT * FROM store_orders WHERE id = $1 OR UPPER(code) = UPPER($1) LIMIT 1 FOR UPDATE",
+          [id]
+        );
+        if (rows[0]) {
+          const existing = mapPgStoreOrderRow(rows[0]);
+          checkAccess(existing);
+          const orderStatus =
+            typeof body.orderStatus === "string" ? body.orderStatus : existing.orderStatus;
+          if (existing.orderStatus === "cancelled" && orderStatus !== "cancelled") {
+            throw new ApiError(409, "CONFLICT", "Đơn đã hủy không thể mở lại.");
+          }
+          if (orderStatus === "cancelled" && existing.orderStatus !== "cancelled") {
+            await releaseStock(tx, "store_orders", existing.id);
+          }
+          let paymentStatus = existing.paymentStatus;
+          let paymentPaidAt = existing.paymentPaidAt;
+          let paidAmount = existing.paidAmount;
+          if (typeof body.orderStatus === "string") {
+            if (body.orderStatus === "cancelled") {
+              paymentStatus = existing.paymentStatus === "paid" ? "refunded" : "pending";
+            } else if (body.orderStatus === "completed" || existing.paymentMethod !== "cod") {
+              paymentStatus = "paid";
+              if (!paymentPaidAt && body.orderStatus === "completed") {
+                paymentPaidAt = new Date().toISOString();
+                paidAmount = existing.total;
+              }
             }
           }
+          const updatedPayload = {
+            ...existing,
+            ...body,
+            orderStatus,
+            paymentStatus,
+            paymentPaidAt,
+            paidAmount,
+            statusHistory:
+              typeof body.orderStatus === "string"
+                ? generateStatusHistory(body.orderStatus)
+                : existing.statusHistory,
+          };
+          const updatedRes = await tx.query(
+            `UPDATE store_orders
+             SET order_status = $2, payment_status = $3, payload = $4::jsonb, updated_at = NOW()
+             WHERE id = $1
+             RETURNING *`,
+            [existing.id, String(orderStatus), String(paymentStatus), JSON.stringify(updatedPayload)]
+          );
+          return NextResponse.json({
+            success: true,
+            data: mapPgStoreOrderRow(updatedRes.rows[0]),
+            source: "postgresql",
+          });
         }
-        const updatedPayload = {
-          ...existing,
-          ...body,
-          orderStatus,
-          paymentStatus,
-          paymentPaidAt,
-          paidAmount,
-          statusHistory:
-            typeof body.orderStatus === "string"
-              ? generateStatusHistory(body.orderStatus)
-              : existing.statusHistory,
-        };
-        const updatedRes = await pool.query(
-          `UPDATE store_orders
-           SET order_status = $2, payment_status = $3, payload = $4::jsonb, updated_at = NOW()
-           WHERE id = $1
-           RETURNING *`,
-          [existing.id, String(orderStatus), String(paymentStatus), JSON.stringify(updatedPayload)]
-        );
-        return NextResponse.json({
-          success: true,
-          data: mapPgStoreOrderRow(updatedRes.rows[0]),
-          source: "postgresql",
-        });
-      }
-      throw notFound("Không tìm thấy đơn hàng.");
+        throw notFound("Không tìm thấy đơn hàng.");
+      });
     }
 
     throw new ApiError(

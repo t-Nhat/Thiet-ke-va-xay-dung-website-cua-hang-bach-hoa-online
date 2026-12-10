@@ -4,6 +4,8 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from "
 import { INITIAL_GROCERY_ORDERS } from "@/data/groceryData";
 import { useAuth } from "@/context/AuthContext";
 
+import { useProducts } from "@/context/ProductContext";
+
 const OrderContext = createContext(undefined);
 
 function generateStatusHistory(currentStatus, customTime) {
@@ -81,6 +83,7 @@ function generateStatusHistory(currentStatus, customTime) {
 
 export function OrderProvider({ children }) {
   const { currentUser, isAdmin } = useAuth();
+  const { refreshProducts } = useProducts();
   const userId = currentUser?.id;
   const [orderState, setOrderState] = useState({ userId: null, orders: [] });
   const orders = orderState.userId === userId ? orderState.orders : [];
@@ -102,33 +105,6 @@ export function OrderProvider({ children }) {
   }, [fetchOrders]);
 
   const saveOrders = (updatedOrders) => setOrderState({ userId, orders: updatedOrders });
-
-  const adjustLocalInventory = (items, direction = -1) => {
-    if (!items || !Array.isArray(items)) return;
-    try {
-      const savedProducts = JSON.parse(localStorage.getItem("bachhoanhungoc_products") || "[]");
-      if (savedProducts.length > 0) {
-        const updatedProducts = savedProducts.map((p) => {
-          const orderItem = items.find(
-            (item) =>
-              (item.product?.id && String(item.product.id) === String(p.id)) ||
-              (item.product?._id && String(item.product._id) === String(p._id))
-          );
-          if (orderItem) {
-            const qty = orderItem.quantity || 1;
-            const nextStock = Math.max(0, (p.stock || 0) + direction * qty);
-            const nextSold = Math.max(0, (p.soldCount || 0) - direction * qty);
-            return { ...p, stock: nextStock, soldCount: nextSold };
-          }
-          return p;
-        });
-        localStorage.setItem("bachhoanhungoc_products", JSON.stringify(updatedProducts));
-        window.dispatchEvent(new CustomEvent("bachhoanhungoc_products_updated"));
-      }
-    } catch (e) {
-      console.warn("Error adjusting stock:", e);
-    }
-  };
 
   const createOrder = async (data) => {
     const randomCodeNum = Math.floor(1000 + Math.random() * 9000);
@@ -159,7 +135,7 @@ export function OrderProvider({ children }) {
     }
     const savedOrder = payload.data;
     saveOrders([savedOrder, ...orders.filter((order) => order.code !== savedOrder.code)]);
-    adjustLocalInventory(data.items, -1);
+    void refreshProducts();
     return savedOrder;
   };
 
@@ -245,7 +221,7 @@ export function OrderProvider({ children }) {
     if (!response?.ok) return false;
 
     // Restore stock
-    adjustLocalInventory(target.items, 1);
+    void refreshProducts();
 
     const updated = orders.map((ord) => {
       if (ord.id === orderId || ord.code === orderId || ord._id === orderId) {

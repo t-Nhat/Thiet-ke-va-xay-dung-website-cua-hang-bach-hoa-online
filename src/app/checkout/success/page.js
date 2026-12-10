@@ -21,6 +21,7 @@ import { Navbar } from "@/components/bachhoa/Navbar";
 import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { useOrders } from "@/context/OrderContext";
+import { GROCERY_DELIVERY_METHODS, isGroceryDeliveryMethod } from "@/lib/constants/grocery-delivery";
 
 const PAYMENT_LABELS = {
   cod: "Tiền mặt khi nhận hàng (COD)",
@@ -57,7 +58,7 @@ function SuccessContent() {
           Cảm Ơn Quý Khách Đã Mua Sắm!
         </h1>
         <p className="text-xs sm:text-sm text-gray-600 max-w-lg mx-auto mb-6 leading-relaxed">
-          Đơn hàng đã được lưu vào hệ thống và tự động trừ số lượng tồn kho. Đội ngũ Cửa Hàng Bách Hóa Online đang chuẩn bị soạn hàng giao siêu tốc.
+          Đơn hàng đã được lưu vào hệ thống. Cửa Hàng Bách Hóa Online đang chuẩn bị hàng cho bạn.
         </p>
 
         {/* Order Details Card */}
@@ -86,7 +87,7 @@ function SuccessContent() {
               <div className="flex items-center justify-between">
                 <span className="text-gray-500">Thời gian hẹn giao:</span>
                 <strong className="text-gray-800">
-                  {order.recipientInfo?.deliveryTimeSlot} - {order.recipientInfo?.deliveryDate}
+                  {[order.recipientInfo?.deliveryTimeSlot, order.recipientInfo?.deliveryDate].filter(Boolean).join(" – ")}
                 </strong>
               </div>
               <div className="flex items-center justify-between">
@@ -204,10 +205,11 @@ function SuccessContent() {
           <span className="flex items-center gap-1 text-gray-600">
             <Phone className="w-3.5 h-3.5 text-[#1b7dae]" /> Hotline hỗ trợ: <strong>0908.123.456</strong>
           </span>
-          <span>•</span>
-          <span className="flex items-center gap-1 text-gray-600">
-            <Truck className="w-3.5 h-3.5 text-[#1b7dae]" /> Giao siêu tốc trong 2H
-          </span>
+          {isGroceryDeliveryMethod(order?.deliveryMethod) && (
+            <span className="flex items-center gap-1 text-gray-600">
+              <Truck className="w-3.5 h-3.5 text-[#1b7dae]" /> {GROCERY_DELIVERY_METHODS[order.deliveryMethod].label}
+            </span>
+          )}
         </div>
       </div>
     </main>

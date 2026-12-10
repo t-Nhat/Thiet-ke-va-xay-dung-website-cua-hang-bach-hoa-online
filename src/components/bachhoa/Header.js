@@ -228,6 +228,17 @@ export function Header({ onToggleMobileMenu }) {
                           Hồ sơ khách hàng
                         </Link>
 
+                        {!isAdmin && (
+                          <Link
+                            href="/account?tab=orders"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-gray-700"
+                          >
+                            <Package className="w-3.5 h-3.5 text-gray-400" />
+                            Lịch sử mua hàng
+                          </Link>
+                        )}
+
                         <Link
                           href="/order-tracking"
                           onClick={() => setAccountMenuOpen(false)}

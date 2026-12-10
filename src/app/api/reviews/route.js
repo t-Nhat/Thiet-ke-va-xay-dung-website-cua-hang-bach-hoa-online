@@ -204,7 +204,7 @@ export async function POST(request) {
     }
 
     const numericRating = Number(rating);
-    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+    if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
       return NextResponse.json(
         { success: false, message: "Số sao đánh giá phải từ 1 đến 5." },
         { status: 400 }

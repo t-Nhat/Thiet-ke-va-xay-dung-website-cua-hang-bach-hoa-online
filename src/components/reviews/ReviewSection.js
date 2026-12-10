@@ -52,7 +52,7 @@ export function ReviewSection({ product, onSummaryChange }) {
   // Form states
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState({ type: "", text: "" });
@@ -248,6 +248,10 @@ export function ReviewSection({ product, onSummaryChange }) {
       });
       return;
     }
+    if (rating === 0) {
+      setFormMsg({ type: "error", text: "Vui lòng chọn số sao đánh giá." });
+      return;
+    }
     if (!authorName.trim()) {
       setFormMsg({ type: "error", text: "Vui lòng nhập họ tên của bạn." });
       return;
@@ -288,7 +292,7 @@ export function ReviewSection({ product, onSummaryChange }) {
           if (onSummaryChange) onSummaryChange(json.summary);
         }
         setComment("");
-        setRating(5);
+        setRating(0);
         setFormMsg({
           type: "success",
           text: "Đánh giá của bạn đã được đăng thành công!",
@@ -410,13 +414,13 @@ export function ReviewSection({ product, onSummaryChange }) {
                 interactive
                 onChange={setRating}
                 size="lg"
-                showLabel
               />
             </div>
           </div>
 
           {formMsg.text && (
             <div
+              role={formMsg.type === "success" ? "status" : "alert"}
               className={`p-3 rounded-xl border flex items-center gap-2 font-semibold ${
                 formMsg.type === "success"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-700"

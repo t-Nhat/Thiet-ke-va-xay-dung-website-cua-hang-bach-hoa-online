@@ -15,9 +15,15 @@ const statuses: Record<string, string> = {
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const user = await currentUser();
   if (!user) redirect("/account/login");
+  const { tab } = await searchParams;
+  const activeTab = tab === "orders" || tab === "addresses" ? tab : "profile";
 
   if (process.env.DATABASE_URL) {
     try {
@@ -37,7 +43,9 @@ export default async function AccountPage() {
       });
       return (
         <AccountView
+          activeTab={activeTab}
           profile={{
+            id: user.id,
             name: user.name,
             email: user.email,
             phone: user.phone,
@@ -48,6 +56,7 @@ export default async function AccountPage() {
           orders={orders.map((order) => ({
             id: order.id,
             code: order.code,
+            createdAt: order.createdAt.toISOString(),
             date: dateFormat.format(order.createdAt),
             total: currency.format(order.total),
             status: statuses[order.status] ?? order.status,

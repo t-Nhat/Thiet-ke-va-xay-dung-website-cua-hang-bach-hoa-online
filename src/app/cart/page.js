@@ -25,6 +25,7 @@ import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { CartQuantityInput } from "@/components/bachhoa/CartQuantityInput";
 import { getCartItemMaxQuantity } from "@/types/cart";
+import { GROCERY_FREE_SHIPPING_THRESHOLD, groceryDeliveryFee } from "@/lib/constants/grocery-delivery";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
 
 export default function CartPage() {
@@ -115,9 +116,9 @@ export default function CartPage() {
   }, [vouchers]);
 
   // Freeship threshold 200,000₫ for grocery
-  const freeShipThreshold = 200000;
+  const freeShipThreshold = GROCERY_FREE_SHIPPING_THRESHOLD;
   const qualifiesFreeShip = totalPrice >= freeShipThreshold || isFreeship;
-  const shippingFee = qualifiesFreeShip ? 0 : 20000;
+  const shippingFee = groceryDeliveryFee("standard", totalPrice, isFreeship);
   const progressPercent = Math.min(100, Math.round((totalPrice / freeShipThreshold) * 100));
 
   const applyCode = async (rawCode) => {
@@ -235,7 +236,7 @@ export default function CartPage() {
                       <Truck className="w-4 h-4 text-[#1b7dae]" />
                       {qualifiesFreeShip ? (
                         <span className="text-emerald-600 font-bold">
-                          Bạn đã đủ điều kiện được MIỄN PHÍ VẬN CHUYỂN!
+                          Bạn đã đủ điều kiện miễn phí giao tiêu chuẩn!
                         </span>
                       ) : (
                         <span>
@@ -243,7 +244,7 @@ export default function CartPage() {
                           <strong className="text-[#df4c00]">
                             {formatPrice(freeShipThreshold - totalPrice)}
                           </strong>{" "}
-                          để được Miễn phí giao hàng (đơn từ 200.000₫)
+                          để được miễn phí giao tiêu chuẩn (đơn từ {formatPrice(freeShipThreshold)})
                         </span>
                       )}
                     </span>
@@ -509,7 +510,7 @@ export default function CartPage() {
                     )}
 
                     <div className="flex justify-between">
-                      <span>Phí giao hàng:</span>
+                      <span>Phí giao tiêu chuẩn dự kiến:</span>
                       <span>
                         {qualifiesFreeShip ? (
                           <span className="text-emerald-600 font-bold">Miễn phí</span>

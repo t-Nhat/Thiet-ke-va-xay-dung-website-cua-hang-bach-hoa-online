@@ -32,6 +32,11 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useOrders } from "@/context/OrderContext";
 import { useVouchers } from "@/context/VoucherContext";
+import {
+  GROCERY_DELIVERY_METHODS,
+  GROCERY_FREE_SHIPPING_THRESHOLD,
+  groceryDeliveryFee,
+} from "@/lib/constants/grocery-delivery";
 
 function CheckoutContent() {
   const router = useRouter();
@@ -53,8 +58,9 @@ function CheckoutContent() {
   const [hasSyncedUser, setHasSyncedUser] = useState(false);
 
   // Delivery Time Slot
+  const [deliveryMethod, setDeliveryMethod] = useState("standard");
   const [deliveryDate, setDeliveryDate] = useState("Hôm nay");
-  const [deliveryTimeSlot, setDeliveryTimeSlot] = useState("Giao siêu tốc trong 2H");
+  const [deliveryTimeSlot, setDeliveryTimeSlot] = useState("Sáng (08:00 - 11:30)");
   const [orderNote, setOrderNote] = useState("Giao trước 5h chiều, đóng gói cẩn thận tránh vỡ mì.");
 
   // Payment Method
@@ -175,9 +181,10 @@ function CheckoutContent() {
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p) + "₫";
 
-  const isFreeShip = totalPrice >= 200000 || isFreeShipVoucher;
-  const shippingFee = isFreeShip ? 0 : 20000;
-  const finalTotal = Math.max(0, totalPrice - discountAmount + shippingFee);
+  const shippingFee = groceryDeliveryFee(deliveryMethod, totalPrice, isFreeShipVoucher && !voucherError);
+  const deliveryLabel = GROCERY_DELIVERY_METHODS[deliveryMethod].label;
+  const effectiveDiscount = voucherError ? 0 : discountAmount;
+  const finalTotal = Math.max(0, totalPrice - effectiveDiscount + shippingFee);
 
   // VietQR Bank Info
   const bankAccount = {
@@ -231,7 +238,6 @@ function CheckoutContent() {
 
     try {
       const effectiveVoucher = voucherError ? "" : appliedVoucher;
-      const effectiveDiscount = voucherError ? 0 : discountAmount;
 
       const newOrder = await createOrder({
         items: orderItems,
@@ -243,11 +249,12 @@ function CheckoutContent() {
           recipientPhone: recipientPhone.trim(),
           recipientAddress: recipientAddress.trim(),
           recipientCity: recipientCity.trim(),
-          deliveryDate,
-          deliveryTimeSlot,
+          deliveryDate: deliveryMethod === "express" ? "Hôm nay" : deliveryDate,
+          deliveryTimeSlot: deliveryMethod === "scheduled" ? deliveryTimeSlot : deliveryLabel,
           note: orderNote.trim(),
         },
         paymentMethod,
+        deliveryMethod,
         paymentStatus,
         paymentTransactionId,
         paymentPaidAt,
@@ -387,7 +394,7 @@ function CheckoutContent() {
               Thông Tin Giao Hàng & Thanh Toán
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              Cửa Hàng Bách Hóa Online cam kết đóng thùng carton cẩn thận và giao tận tay trong 2H
+              Chọn cách giao hàng và kiểm tra tổng tiền trước khi đặt đơn.
             </p>
           </div>
 
@@ -520,8 +527,28 @@ function CheckoutContent() {
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs space-y-4">
                   <h2 className="font-extrabold text-base text-gray-900 flex items-center gap-2 pb-2 border-b border-gray-100">
                     <Clock className="w-5 h-5 text-[#1b7dae]" />
-                    2. Thời Gian Giao & Ghi Chú Đơn Hàng
+                    2. Phương thức giao hàng
                   </h2>
+
+                  <div className="space-y-1.5 text-xs">
+                    <label htmlFor="delivery-method" className="block font-bold text-gray-700">
+                      Cách giao hàng
+                    </label>
+                    <select
+                      id="delivery-method"
+                      value={deliveryMethod}
+                      onChange={(e) => setDeliveryMethod(e.target.value)}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 font-semibold focus:border-[#1b7dae] focus:outline-hidden"
+                    >
+                      {Object.entries(GROCERY_DELIVERY_METHODS).map(([method, { label }]) => {
+                        const fee = groceryDeliveryFee(method, totalPrice, isFreeShipVoucher && !voucherError);
+                        return <option key={method} value={method}>{label} – {fee === 0 ? "Miễn phí" : formatPrice(fee)}</option>;
+                      })}
+                    </select>
+                    <p className="text-gray-500">
+                      Đơn từ {formatPrice(GROCERY_FREE_SHIPPING_THRESHOLD)} hoặc có mã miễn phí giao hàng được giảm {formatPrice(GROCERY_DELIVERY_METHODS.standard.fee)} phí giao.
+                    </p>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div>
@@ -529,7 +556,8 @@ function CheckoutContent() {
                         Ngày nhận hàng
                       </label>
                       <select
-                        value={deliveryDate}
+                        disabled={deliveryMethod === "express"}
+                        value={deliveryMethod === "express" ? "Hôm nay" : deliveryDate}
                         onChange={(e) => setDeliveryDate(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae] font-semibold"
                       >
@@ -539,7 +567,7 @@ function CheckoutContent() {
                       </select>
                     </div>
 
-                    <div>
+                    {deliveryMethod === "scheduled" && <div>
                       <label className="block font-bold text-gray-700 mb-1">
                         Khung giờ giao hàng
                       </label>
@@ -548,12 +576,11 @@ function CheckoutContent() {
                         onChange={(e) => setDeliveryTimeSlot(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:border-[#1b7dae] font-semibold"
                       >
-                        <option value="Giao siêu tốc trong 2H">Giao siêu tốc trong 2H</option>
                         <option value="Sáng (08:00 - 11:30)">Sáng (08:00 - 11:30)</option>
                         <option value="Chiều (13:30 - 17:00)">Chiều (13:30 - 17:00)</option>
                         <option value="Tối (17:30 - 20:30)">Tối (17:30 - 20:30)</option>
                       </select>
-                    </div>
+                    </div>}
                   </div>
 
                   <div className="text-xs">
@@ -816,7 +843,7 @@ function CheckoutContent() {
                     <div className="flex justify-between">
                       <span>Phí giao hàng:</span>
                       <span>
-                        {isFreeShip ? (
+                        {shippingFee === 0 ? (
                           <span className="text-emerald-600 font-bold">Miễn phí giao hàng</span>
                         ) : (
                           <span className="font-semibold text-gray-800">{formatPrice(shippingFee)}</span>

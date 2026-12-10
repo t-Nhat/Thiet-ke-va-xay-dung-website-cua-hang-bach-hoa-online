@@ -16,23 +16,94 @@ import { Navbar } from "@/components/bachhoa/Navbar";
 import { Footer } from "@/components/bachhoa/Footer";
 import { FloatingWidgets } from "@/components/bachhoa/FloatingWidgets";
 import { MobileNav } from "@/components/bachhoa/MobileNav";
+import { useAuth } from "@/context/AuthContext";
+import { useOrders } from "@/context/OrderContext";
+import { formatDateTime, formatVnd } from "@/lib/utils";
 
 import { logout, updateProfile } from "./actions";
 
 type Profile = {
-  name: string; email: string; phone: string; birthDate: string; address: string; role: string;
+  id: string; name: string; email: string; phone: string; birthDate: string; address: string; role: string;
 };
 
 type OrderRow = {
-  id: string; code: string; date: string; items: string; total: string;
+  id: string; code: string; createdAt: string; date: string; items: string; total: string;
   status: string; method: string; payment: string;
+  trackingHref?: string;
 };
 
-export default function AccountView({ profile, orders }: { profile: Profile; orders: OrderRow[] }) {
+type StoreOrder = {
+  id: string;
+  code: string;
+  createdAt: string;
+  total: number;
+  orderStatus: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  items?: { product?: { name?: string }; productName?: string; quantity: number }[];
+};
+
+const storeOrderStatus: Record<string, string> = {
+  pending: "Chờ xác nhận",
+  preparing: "Đang soạn hàng",
+  photo_sent: "Đã xuất kho",
+  delivering: "Đang giao",
+  completed: "Hoàn tất",
+  cancelled: "Đã hủy",
+};
+
+const storePaymentMethod: Record<string, string> = {
+  cod: "COD",
+  vietqr: "VietQR",
+  bank_transfer: "Chuyển khoản",
+  vnpay: "VNPay Sandbox",
+  momo: "MoMo Sandbox",
+};
+
+function storeOrderRow(order: StoreOrder): OrderRow {
+  return {
+    id: order.id,
+    code: order.code,
+    createdAt: order.createdAt,
+    date: formatDateTime(order.createdAt),
+    items: (order.items ?? []).map((item) => `${item.product?.name || item.productName || "Sản phẩm"} × ${item.quantity}`).join(", "),
+    total: formatVnd(order.total),
+    status: storeOrderStatus[order.orderStatus] || order.orderStatus,
+    method: storePaymentMethod[order.paymentMethod ?? ""] || "—",
+    payment: order.paymentStatus === "paid" ? "Đã thanh toán"
+      : order.paymentStatus === "refunded" ? "Đã hoàn tiền" : "Chờ thanh toán",
+    trackingHref: `/order-tracking?code=${encodeURIComponent(order.code)}`,
+  };
+}
+
+const accountTabs = [
+  { id: "profile", href: "/account", label: "Thông tin tài khoản", Icon: User },
+  { id: "orders", href: "/account?tab=orders", label: "Lịch sử mua hàng", Icon: Package },
+  { id: "addresses", href: "/account?tab=addresses", label: "Sổ địa chỉ nhận hàng", Icon: MapPin },
+] as const;
+
+export default function AccountView({
+  profile,
+  orders: savedOrders,
+  activeTab,
+}: {
+  profile: Profile;
+  orders: OrderRow[];
+  activeTab: (typeof accountTabs)[number]["id"];
+}) {
   const [message, save, saving] = useActionState(updateProfile, "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"profile" | "orders" | "addresses">("profile");
-
+  const { currentUser } = useAuth();
+  const { orders: storeOrders } = useOrders();
+  const ordersById = new Map(savedOrders.map((order) => [order.id, order]));
+  if (profile.role === "CUSTOMER" && currentUser?.id === profile.id) {
+    for (const order of storeOrders as StoreOrder[]) {
+      ordersById.set(order.id, storeOrderRow(order));
+    }
+  }
+  const orders = Array.from(ordersById.values()).sort(
+    (first, second) => second.createdAt.localeCompare(first.createdAt)
+  );
 
   return (
     <div className="min-h-screen bg-[#f8f9fa] text-[#141414] font-sans antialiased pb-14 lg:pb-0">
@@ -74,38 +145,20 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
 
             <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
               <nav className="divide-y divide-gray-100 text-xs sm:text-sm font-medium">
-                <button
-                  onClick={() => setActiveTab("profile")}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "profile"
+                {accountTabs.map(({ id, href, label, Icon }) => (
+                  <Link
+                    key={id}
+                    href={href}
+                    aria-current={activeTab === id ? "page" : undefined}
+                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${activeTab === id
                       ? "bg-blue-50/70 text-[#1b7dae] font-bold"
                       : "text-gray-700 hover:bg-gray-50"
                     }`}
-                >
-                  <User className="w-4 h-4" />
-                  Thông tin tài khoản
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("orders")}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "orders"
-                      ? "bg-blue-50/70 text-[#1b7dae] font-bold"
-                      : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                >
-                  <Package className="w-4 h-4" />
-                  Đơn hàng của bạn ({orders.length})
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("addresses")}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${activeTab === "addresses"
-                      ? "bg-blue-50/70 text-[#1b7dae] font-bold"
-                      : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                >
-                  <MapPin className="w-4 h-4" />
-                  Sổ địa chỉ nhận hàng
-                </button>
+                  >
+                    <Icon className="w-4 h-4" />
+                    {label}{id === "orders" && ` (${orders.length})`}
+                  </Link>
+                ))}
 
                 <form action={logout}><button type="submit"
                   className="w-full flex items-center gap-3 px-4 py-3 text-left text-red-500 hover:bg-red-50 transition-colors"
@@ -190,7 +243,7 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
                 <div className="border-b border-gray-100 pb-4 mb-4 flex justify-between items-center">
                   <div>
                     <h2 className="text-base font-bold text-gray-900">
-                      Đơn hàng của bạn
+                      Lịch sử mua hàng
                     </h2>
                     <p className="text-xs text-gray-500 mt-0.5">
                       Theo dõi tình trạng đơn đặt hàng tại Cửa Hàng Bách Hóa Online
@@ -222,10 +275,12 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
                       {orders.map((order) => (
                         <tr key={order.id} className="hover:bg-gray-50/50">
                           <td className="p-3 font-bold text-[#1b7dae]">
-                            {order.code}
+                            {order.trackingHref
+                              ? <Link href={order.trackingHref} className="hover:underline">{order.code}</Link>
+                              : order.code}
                           </td>
                           <td className="p-3 text-gray-600">{order.date}</td>
-                          <td className="p-3 text-gray-800 line-clamp-1 max-w-[200px]">
+                          <td className="p-3 text-gray-800 min-w-[160px]">
                             {order.items}
                           </td>
                           <td className="p-3 font-bold text-gray-900">
@@ -255,13 +310,12 @@ export default function AccountView({ profile, orders }: { profile: Profile; ord
                       Địa chỉ dùng để nhận hàng nhanh chóng
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("profile")}
+                  <Link
+                    href="/account"
                     className="px-3.5 py-1.5 bg-[#1b7dae] text-white rounded-lg text-xs font-semibold hover:bg-[#145d82] cursor-pointer"
                   >
                     Sửa địa chỉ
-                  </button>
+                  </Link>
                 </div>
 
                 <div className="border border-blue-200 bg-blue-50/30 rounded-xl p-4 relative">
